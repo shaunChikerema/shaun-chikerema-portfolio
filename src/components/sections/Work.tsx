@@ -1,245 +1,271 @@
 'use client';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
-  ExternalLink, Calendar, Download,
-  Smartphone, X, ChevronLeft, ChevronRight, Images, ArrowUpRight, Play,
+  ExternalLink, Calendar, Download, X, ChevronLeft, ChevronRight,
+  Images, ArrowUpRight, ArrowRight, Play,
 } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import type React from 'react';
 import { createPortal } from 'react-dom';
-import { onAccent, textOnLight } from '@/lib/color';
 
 /* ─── Types ─── */
 type Screenshot = { src: string; caption: string; view?: 'desktop' | 'mobile' };
+type View = 'desktop' | 'mobile';
 type Project = {
-  id: number;
-  title: string;
   slug: string;
+  title: string;
   type: string;
-  description: string;
+  summary: string;
   url: string;
   architectureUrl?: string;
-  demoNote?: string;
-  videoUrl?: string; // short walkthrough clip — shown when the live demo isn't reliably available
-  accent: string;
-  bgFrom: string;
+  videoUrl?: string;   // short walkthrough clip
+  accent: string;      // tints the phone stage glow
+  bgFrom: string;      // gradient behind the phone: this is what gives each project its identity
   bgTo: string;
   previewImage?: string;
   previewPosition?: string;
   isApp?: boolean;
+  featured?: boolean;
+  flow?: string[];     // optional pipeline steps (a real sequence)
+  detail?: string;     // one line of technical depth, shown under the flow
+  result?: string;     // optional outcome line
   stack: string[];
-  features: string[];
   screenshots: Screenshot[];
 };
 
-/* ─── Data ─── */
+// Builds a mobile screenshot list from a path prefix + captions ('/x/y-m' -> '/x/y-m-1.png', ...).
+const m = (prefix: string, captions: string[]): Screenshot[] =>
+  captions.map((caption, i) => ({ src: `${prefix}-${i + 1}.png`, caption, view: 'mobile' as const }));
+
+/* ─── Data ───
+   Featured projects are shown as full cards. The rest appear in the compact row. */
 const PROJECTS: Project[] = [
-  // 1 — Most complex production app (anchors credibility)
   {
-    id: 1,
-    title: 'Keyat',
     slug: 'keyat',
-    type: 'Real Estate Platform',
-    description: 'Property marketplace for buyers, sellers, and agents — multi-tenant, role-based access, real-time search.',
+    title: 'Keyat',
+    type: 'Real estate platform',
+    summary: 'A property marketplace where buyers, sellers and agents each get their own dashboard, with filtered search and live listing updates.',
     url: 'https://keyat.vercel.app',
     videoUrl: '/videos/keyat-demo.mp4',
-    accent: '#3ECF8E',
-    bgFrom: '#e8f5ee',
-    bgTo: '#d4efe2',
-    previewImage: '/screenshots/keyat/mobile/keyat-m-1.png',
-    previewPosition: '50% 40%',
+    accent: '#3ECF8E', bgFrom: '#e8f5ee', bgTo: '#c9ecd9',
+    previewImage: '/screenshots/keyat/mobile/keyat-m-1.png', previewPosition: '50% 40%',
+    featured: true,
     stack: ['Next.js 15', 'TypeScript', 'PostgreSQL', 'Supabase', 'Tailwind CSS'],
-    features: [
-      'Advanced property search with filters',
-      'Role-based access — buyers, sellers, agents',
-      'Live listing updates',
-      'Secure auth & encrypted data',
-      'Agent analytics dashboard',
-    ],
-    screenshots: [
-      { src: '/screenshots/keyat/mobile/keyat-m-1.png',  caption: 'Homepage hero — find your dream home',     view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-2.png',  caption: 'Homepage hero — apartment slide',           view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-3.png',  caption: 'Sign in — Google or email',                 view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-4.png',  caption: 'Add Property — Step 1 of 3',                view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-5.png',  caption: 'Tenant dashboard — featured properties',    view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-6.png',  caption: 'Home feed — featured & latest listings',    view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-7.png',  caption: 'Landlord dashboard — 11 listings',          view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-8.png',  caption: 'Agent dashboard — 3 listings',              view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-9.png',  caption: 'Agent dashboard — listings & market',       view: 'mobile' },
-      { src: '/screenshots/keyat/mobile/keyat-m-10.png', caption: 'Search results — 18 properties found',      view: 'mobile' },
-    ],
+    screenshots: m('/screenshots/keyat/mobile/keyat-m', [
+      "Homepage hero — find your dream home",
+      "Homepage hero — apartment slide",
+      "Sign in — Google or email",
+      "Add Property — Step 1 of 3",
+      "Tenant dashboard — featured properties",
+      "Home feed — featured & latest listings",
+      "Landlord dashboard — 11 listings",
+      "Agent dashboard — 3 listings",
+      "Agent dashboard — listings & market",
+      "Search results — 18 properties found",
+    ]),
   },
-  // 3 — AI/RAG (backend live on Render, no longer paused)
   {
-    id: 7,
-    title: 'Ragify',
+    slug: 'policybridge',
+    title: 'PolicyBridge',
+    type: 'Insurance SaaS',
+    summary: 'Brokers generate policy documents and payment receipts, track renewals and keep a compliance audit trail, all from one place.',
+    url: 'https://policybridge.vercel.app',
+    videoUrl: '/videos/policybridge-demo.mp4',
+    accent: '#f59e0b', bgFrom: '#1a1200', bgTo: '#33250a',
+    previewImage: '/screenshots/policybridge/mobile/policybridge-m-1.png', previewPosition: '50% 20%',
+    featured: true,
+    stack: ['Next.js 15', 'PostgreSQL', 'Node.js', 'Puppeteer', 'Redis'],
+    screenshots: m('/screenshots/policybridge/mobile/policybridge-m', [
+      "Landing — the modern way to run your brokerage",
+      "Hero — policy renewed notification",
+      "What we do — client management",
+      "Policy tracking & payment receipts",
+      "Payment receipts — how it works",
+      "How it works — steps 01, 02, 03",
+      "Generate receipts — built for brokers",
+      "Ready to modernise your brokerage",
+      "Sign in to your account",
+      "Create your brokerage account",
+    ]),
+  },
+  {
     slug: 'ragify',
-    type: 'AI Engineering · Python + React',
-    description: 'Full RAG pipeline built from scratch — scrape → chunk (2k chars, 200-char overlap) → embed (Gemini, 768-dim) → pgvector cosine search → grounded generation (GPT-OSS 120B via Groq). Tunable retrieval, multi-turn conversation, and inline citations tied to source URLs.',
+    title: 'Ragify',
+    type: 'AI engineering',
+    summary: 'Ask questions about any website you ingest and get answers that cite their source pages. The whole retrieval pipeline is built from scratch.',
     url: 'https://askragify.vercel.app',
     architectureUrl: 'https://ragify.vercel.app/architecture.html',
     videoUrl: '/videos/ragify-demo.mp4',
-    accent: '#6366f1',
-    bgFrom: '#0f0f1a',
-    bgTo: '#1a1a35',
+    accent: '#6366f1', bgFrom: '#0f0f1a', bgTo: '#222250',
+    featured: true,
+    flow: ['Scrape', 'Chunk', 'Embed', 'Search', 'Answer'],
+    detail: 'Gemini 768-dim embeddings, pgvector cosine search in the database, answers from GPT-OSS 120B on Groq.',
     stack: ['Python', 'FastAPI', 'Gemini', 'Groq', 'pgvector', 'Supabase', 'React'],
-    features: [
-      'Scrape any HTML URL → clean text → overlapping chunks at word boundaries',
-      'Gemini gemini-embedding-001 — 768-dim vectors, batched 50 at a time with deduplication',
-      'pgvector cosine similarity via Supabase RPC — vector math stays in the DB, not Python',
-      'GPT-OSS 120B on Groq — temperature 0.2 for grounded, natural answers',
-      'Configurable top-k and similarity threshold exposed in the UI settings tab',
-      'Full multi-turn conversation history passed on every query',
-    ],
-    screenshots: [
-      { src: '/screenshots/rag/mobile/rag-1.png', caption: 'Query tab — ask anything from your knowledge base', view: 'mobile' },
-      { src: '/screenshots/rag/mobile/rag-2.png', caption: 'RAG answer with inline citations from sources', view: 'mobile' },
-      { src: '/screenshots/rag/mobile/rag-3.png', caption: 'Ingest tab — scrape any URL into the vector DB', view: 'mobile' },
-      { src: '/screenshots/rag/mobile/rag-4.png', caption: 'Settings — tune retrieval and manage the database', view: 'mobile' },
-    ],
+    screenshots: m('/screenshots/rag/mobile/rag', [
+      "Query tab — ask anything from your knowledge base",
+      "RAG answer with inline citations from sources",
+      "Ingest tab — scrape any URL into the vector DB",
+      "Settings — tune retrieval and manage the database",
+    ]),
   },
-  // 2 — Enterprise SaaS (shows backend depth)
   {
-    id: 2,
-    title: 'PolicyBridge',
-    slug: 'policybridge',
-    type: 'Insurance Automation SaaS',
-    description: 'Enterprise SaaS automating policy workflows, document generation, renewal tracking, and compliance logging for insurance brokers.',
-    url: 'https://policybridge.vercel.app',
-    videoUrl: '/videos/policybridge-demo.mp4',
-    accent: '#f59e0b',
-    bgFrom: '#1a1200',
-    bgTo: '#2a1e00',
-    previewImage: '/screenshots/policybridge/mobile/policybridge-m-1.png',
-    previewPosition: '50% 20%',
-    stack: ['Next.js 15', 'PostgreSQL', 'Node.js', 'Puppeteer', 'Redis'],
-    features: [
-      'Automated policy document generation',
-      'Renewal tracking & notifications',
-      'Audit trail & compliance logging',
-      'Client portal with dashboard',
-      'Bulk document processing',
-    ],
-    screenshots: [
-      { src: '/screenshots/policybridge/mobile/policybridge-m-1.png',  caption: 'Landing — the modern way to run your brokerage',  view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-2.png',  caption: 'Hero — policy renewed notification',               view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-3.png',  caption: 'What we do — client management',                  view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-4.png',  caption: 'Policy tracking & payment receipts',              view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-5.png',  caption: 'Payment receipts — how it works',                 view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-6.png',  caption: 'How it works — steps 01, 02, 03',                 view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-7.png',  caption: 'Generate receipts — built for brokers',           view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-8.png',  caption: 'Ready to modernise your brokerage',               view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-9.png',  caption: 'Sign in to your account',                        view: 'mobile' },
-      { src: '/screenshots/policybridge/mobile/policybridge-m-10.png', caption: 'Create your brokerage account',                  view: 'mobile' },
-    ],
-  },
-  // 4 — Real client work (shows commercial delivery)
-  {
-    id: 3,
-    title: 'Paragon Insurance Brokers',
     slug: 'paragon',
-    type: 'Client Work · Marketing Site',
-    description: 'Marketing site for a licensed NBFIRA broker — WhatsApp quote flow, provider showcase, and scroll animations.',
+    title: 'Paragon Insurance Brokers',
+    type: 'Client site',
+    summary: 'Marketing site for a licensed NBFIRA broker, with a WhatsApp quote flow and an insurer comparison section.',
     url: 'https://paragoninsurancebrokers.co.bw',
     videoUrl: '/videos/paragon-demo.mp4',
-    accent: '#3ECF8E',
-    bgFrom: '#e8f5ee',
-    bgTo: '#c8e6d4',
+    accent: '#3ECF8E', bgFrom: '#e8f5ee', bgTo: '#c8e6d4',
     previewImage: '/screenshots/paragon/mobile/paragon-1.png',
     stack: ['Next.js', 'Tailwind CSS', 'Vercel'],
-    features: [
-      'WhatsApp quote request integration',
-      'Provider comparison section',
-      'Scroll-triggered animations',
-      'Responsive mobile navigation',
-      'Multi-page site with contact & about',
-    ],
-    screenshots: [
-      { src: '/screenshots/paragon/mobile/paragon-1.png',  caption: 'Homepage hero',              view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-2.png',  caption: 'Get your quote in 1 hour',   view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-3.png',  caption: 'Compare leading insurers',   view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-4.png',  caption: 'Hollard Life & Bona Life',   view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-5.png',  caption: 'How it works — steps 1 & 2', view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-6.png',  caption: 'Step 3 & CTA section',       view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-7.png',  caption: 'About Paragon',              view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-8.png',  caption: 'We work for you',            view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-9.png',  caption: 'Contact us',                 view: 'mobile' },
-      { src: '/screenshots/paragon/mobile/paragon-10.png', caption: 'Office location — map',      view: 'mobile' },
-    ],
+    screenshots: m('/screenshots/paragon/mobile/paragon', [
+      "Homepage hero",
+      "Get your quote in 1 hour",
+      "Compare leading insurers",
+      "Hollard Life & Bona Life",
+      "How it works — steps 1 & 2",
+      "Step 3 & CTA section",
+      "About Paragon",
+      "We work for you",
+      "Contact us",
+      "Office location — map",
+    ]),
   },
-  // 5 — Client work (Alfa First)
   {
-    id: 8,
-    title: 'Alfa First Projects',
     slug: 'alfa-first',
-    type: 'Client Work · Insurance Agency Site',
-    description: 'Marketing site for a licensed NBFIRA independent insurance agency in Gaborone — WhatsApp quote flow, animated hero, service breakdowns, and a fully responsive mobile layout.',
+    title: 'Alfa First Projects',
+    type: 'Client site',
+    summary: 'Site for an independent NBFIRA-licensed insurance agency in Gaborone, with a WhatsApp quote modal and a breakdown of every service.',
     url: 'https://alfa-first.vercel.app',
-    accent: '#cc1f1f',
-    bgFrom: '#1a1f5e',
-    bgTo: '#2a3080',
-    previewImage: '/screenshots/alfa-first/mobile/alfa-first-1.png',
-    previewPosition: '50% 20%',
+    accent: '#cc1f1f', bgFrom: '#1a1f5e', bgTo: '#2f378f',
+    previewImage: '/screenshots/alfa-first/mobile/alfa-first-1.png', previewPosition: '50% 20%',
     stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Vercel'],
-    features: [
-      'WhatsApp quote request modal with service selection',
-      'Animated hero with NBFIRA licensed badge',
-      'Service cards — life, funeral, motor, home, business & medical',
-      'Floating WhatsApp button with pulse ring animation',
-      'Fully responsive — mobile-first layout',
-      'Top bar with phone, email and quick-quote CTA',
-    ],
-    screenshots: [
-      { src: '/screenshots/alfa-first/mobile/alfa-first-1.png', caption: 'Hero — Your Insurance. Our Priority.',         view: 'mobile' },
-      { src: '/screenshots/alfa-first/mobile/alfa-first-2.png', caption: 'About — Independent Agency Working for You',   view: 'mobile' },
-      { src: '/screenshots/alfa-first/mobile/alfa-first-3.png', caption: 'Footer — full services & quick links',         view: 'mobile' },
-      { src: '/screenshots/alfa-first/mobile/alfa-first-4.png', caption: 'Services — life, funeral, motor & more',       view: 'mobile' },
-      { src: '/screenshots/alfa-first/mobile/alfa-first-5.png', caption: 'Contact — We\'re Here to Help',                view: 'mobile' },
-    ],
+    screenshots: m('/screenshots/alfa-first/mobile/alfa-first', [
+      "Hero — Your Insurance. Our Priority.",
+      "About — Independent Agency Working for You",
+      "Footer — full services & quick links",
+      "Services — life, funeral, motor & more",
+      "Contact — We're Here to Help",
+    ]),
   },
-  // 5 — Mobile (shows breadth)
   {
-    id: 4,
-    title: 'BlackDice',
     slug: 'blackdice',
-    type: 'Mobile App · Local Music Player',
-    description: 'Offline-first Android music player — scans device storage, vinyl-themed UI, EQ visualizer, and persistent queue management.',
-    url: 'https://expo.dev/artifacts/eas/eca90fc4-8707-470e-b804-4ae59e23edb1.apk',
-    accent: '#e63946',
-    bgFrom: '#1a0a0b',
-    bgTo: '#2d1014',
-    previewImage: '/screenshots/blackdice/mobile/blackdice-m-1.png',
-    previewPosition: '50% 30%',
+    title: 'BlackDice',
+    type: 'Android app',
+    summary: 'Offline-first music player that scans your device storage, with a vinyl-style player, EQ visualizer and a persistent queue.',
+    url: 'https://expo.dev/artifacts/eas/eca90fc4-8707-470e-b804-4ae59e23edb1.apk', // APK download
     videoUrl: '/videos/blackdice-demo.mp4',
+    accent: '#e63946', bgFrom: '#1a0a0b', bgTo: '#3a1219',
+    previewImage: '/screenshots/blackdice/mobile/blackdice-m-1.png', previewPosition: '50% 30%',
     isApp: true,
     stack: ['React Native', 'Expo SDK 54', 'TypeScript', 'expo-av', 'expo-media-library'],
-    features: [
-      'Device audio scanning via expo-media-library',
-      'Vinyl record UI with spinning animation',
-      'EQ bar visualizer synced to playback',
-      'Queue management & shuffle / repeat',
-      'MiniPlayer persistent across all tabs',
-    ],
-    screenshots: [
-      { src: '/screenshots/blackdice/mobile/blackdice-m-1.png',  caption: 'Now Playing — album art & controls',        view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-2.png',  caption: 'Library — MiniPlayer active',               view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-3.png',  caption: 'Library — songs list',                     view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-4.png',  caption: 'Edit Tags — write metadata to file',        view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-5.png',  caption: 'Albums grid view',                         view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-6.png',  caption: 'Folders — 64 total tracks',                 view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-7.png',  caption: 'Smart Playlists — favorites, recent, more', view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-8.png',  caption: 'Settings — app info & library stats',      view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-9.png',  caption: 'Scanning Library — 100% complete',         view: 'mobile' },
-      { src: '/screenshots/blackdice/mobile/blackdice-m-10.png', caption: 'Smart Playlists — Recently Added, 50 tracks', view: 'mobile' },
-    ],
+    screenshots: m('/screenshots/blackdice/mobile/blackdice-m', [
+      "Now Playing — album art & controls",
+      "Library — MiniPlayer active",
+      "Library — songs list",
+      "Edit Tags — write metadata to file",
+      "Albums grid view",
+      "Folders — 64 total tracks",
+      "Smart Playlists — favorites, recent, more",
+      "Settings — app info & library stats",
+      "Scanning Library — 100% complete",
+      "Smart Playlists — Recently Added, 50 tracks",
+    ]),
   },
 ];
 
+const FEATURED = PROJECTS.filter(p => p.featured);
+const MORE     = PROJECTS.filter(p => !p.featured);
+
+/* ─── Dialog focus management ───
+   Moves focus into the overlay on open (to the element marked
+   data-autofocus, else the first focusable), keeps Tab/Shift+Tab inside it,
+   and returns focus to whatever opened it when it closes. */
+const FOCUSABLE = 'a[href], button:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])';
+
+function useDialogFocus() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      root ? Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
+
+    const initial = (root?.querySelector('[data-autofocus]') as HTMLElement | null) ?? focusables()[0];
+    initial?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (!active || !root?.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus?.();
+    };
+  }, []);
+
+  return ref;
+}
+
+/* ─── Modal styles ───
+   The modals render in a portal on document.body, outside #work, so these
+   rules are not scoped to the section. Black field, white edges. */
+const MODAL_CSS = `
+  .wkm { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 2147483647; background: rgba(0,0,0,0.96); color: #fff;
+         display: flex; flex-direction: column; overflow: hidden; font-family: 'Archivo', var(--ff-body), system-ui, sans-serif; }
+  .wkm button:focus-visible, .wkm a:focus-visible { outline: 3px solid #75AADB; outline-offset: 2px; }
+  .wkm-bar { flex-shrink: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; border-bottom: 2px solid #fff; }
+  .wkm-left, .wkm-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .wkm-title { margin: 0; font-weight: 800; font-size: 1.2rem; line-height: 1; font-variation-settings: 'wdth' 62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wkm-count { margin: 0; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.7); white-space: nowrap; }
+  .wkm-seg { display: flex; gap: 2px; border: 2px solid #fff; border-radius: 4px; padding: 2px; }
+  .wkm-seg button { padding: 3px 10px; border: 0; border-radius: 2px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700; text-transform: capitalize; background: transparent; color: #fff; }
+  .wkm-seg button[aria-pressed="true"] { background: #fff; color: #000; }
+  .wkm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border: 2px solid #fff; border-radius: 4px; background: transparent; color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+  .wkm-btn:hover { background: #fff; color: #000; }
+  .wkm-btn--sq { width: 36px; padding: 0; }
+  .wkm-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 12px 56px; overflow: hidden; touch-action: pan-y; }
+  .wkm-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 40px; height: 40px; border: 2px solid #fff; border-radius: 4px; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .wkm-arrow:hover { background: #fff; color: #000; }
+  .wkm-arrow--l { left: 8px; } .wkm-arrow--r { right: 8px; }
+  .wkm-img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+  .wkm-foot { flex-shrink: 0; height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 20px; }
+  .wkm-cap { margin: 0; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); text-align: center; }
+  .wkm-dot { display: flex; align-items: center; padding: 8px 3px; background: none; border: 0; cursor: pointer; }
+  .wkm-video { display: block; max-width: 100%; max-height: 100%; border: 2px solid #fff; border-radius: 4px; background: #000; }
+  @media (max-width: 640px) {
+    .wkm-stage { padding: 8px; }
+    .wkm-arrow { background: rgba(0,0,0,0.6); }
+    .wkm-arrow--l { left: 12px; } .wkm-arrow--r { right: 12px; }
+  }
+`;
+
 /* ─── Lightbox (screenshots) ─── */
 function Lightbox({ project, startIndex, onClose }: { project: Project; startIndex: number; onClose: () => void }) {
+  const dialogRef = useDialogFocus();
+  const touchX = useRef<number | null>(null);
+
   const allShots = project.screenshots;
   const hasViews = allShots.some(s => s.view === 'desktop') && allShots.some(s => s.view === 'mobile');
-  const startView = allShots[startIndex]?.view ?? (hasViews ? 'desktop' : undefined);
-  const [activeView, setActiveView] = useState<'desktop' | 'mobile' | undefined>(startView as any);
+  const startView: View | undefined = allShots[startIndex]?.view ?? (hasViews ? 'desktop' : undefined);
+  const [activeView, setActiveView] = useState<View | undefined>(startView);
 
   const shots = hasViews ? allShots.filter(s => s.view === activeView) : allShots;
   const [idx, setIdx] = useState(() => {
@@ -249,7 +275,7 @@ function Lightbox({ project, startIndex, onClose }: { project: Project; startInd
     return match >= 0 ? match : 0;
   });
 
-  const switchView = (v: 'desktop' | 'mobile') => { setActiveView(v); setIdx(0); };
+  const switchView = (v: View) => { setActiveView(v); setIdx(0); };
   const shot = shots[idx];
   const prev = useCallback(() => setIdx(i => (i - 1 + shots.length) % shots.length), [shots.length]);
   const next = useCallback(() => setIdx(i => (i + 1) % shots.length), [shots.length]);
@@ -270,100 +296,74 @@ function Lightbox({ project, startIndex, onClose }: { project: Project; startInd
     return () => { document.body.style.overflow = saved; };
   }, []);
 
-  const HEADER = 56;
-  const FOOTER = 70;
-
   const overlay = (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, width: '100vw', height: '100dvh',
-        zIndex: 2147483647, background: 'rgba(8,6,4,0.97)',
-        display: 'flex', flexDirection: 'column', overflow: 'hidden',
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          flexShrink: 0, height: HEADER, display: 'flex',
-          alignItems: 'center', justifyContent: 'space-between',
-          padding: '0 20px', borderBottom: '1px solid rgba(246,241,234,0.08)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {project.slug === 'paragon' ? (
-              <img src="/images/paragon-logo.jpeg" alt="Paragon" style={{ height: 28, width: 'auto', objectFit: 'contain', borderRadius: 3 }} />
-            ) : (
-              <p style={{ fontFamily: 'serif', fontWeight: 700, fontSize: 14, color: '#F6F1EA', margin: 0 }}>{project.title}</p>
-            )}
-            <p style={{ fontSize: 11, color: 'rgba(246,241,234,0.4)', margin: 0 }}>{idx + 1} / {shots.length}</p>
-          </div>
+    <div ref={dialogRef} className="wkm" role="dialog" aria-modal="true" aria-label={`${project.title} screenshots`} onClick={onClose}>
+      <style>{MODAL_CSS}</style>
+
+      <div className="wkm-bar" onClick={e => e.stopPropagation()}>
+        <div className="wkm-left">
+          {project.slug === 'paragon' ? (
+            <img src="/images/paragon-logo.jpeg" alt="Paragon" style={{ height: 28, width: 'auto', objectFit: 'contain', borderRadius: 3 }} />
+          ) : (
+            <p className="wkm-title">{project.title}</p>
+          )}
+          <p className="wkm-count" aria-live="polite">{idx + 1} / {shots.length}</p>
           {hasViews && (
-            <div style={{ display: 'flex', gap: 4, background: 'rgba(246,241,234,0.08)', borderRadius: 6, padding: 3 }}>
+            <div className="wkm-seg">
               {(['desktop', 'mobile'] as const).map(v => (
-                <button key={v} type="button" onClick={() => switchView(v)}
-                  style={{
-                    padding: '3px 10px', borderRadius: 4, border: 'none', cursor: 'pointer',
-                    fontSize: 11, fontWeight: 600,
-                    background: activeView === v ? 'rgba(246,241,234,0.18)' : 'transparent',
-                    color: activeView === v ? '#F6F1EA' : 'rgba(246,241,234,0.4)',
-                    textTransform: 'capitalize', transition: 'all 0.15s ease',
-                  }}
-                >{v}</button>
+                <button key={v} type="button" aria-pressed={activeView === v} onClick={() => switchView(v)}>{v}</button>
               ))}
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {project.url && project.url !== '#' && (
-            <a href={project.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', height: 36,
-                borderRadius: 6, background: 'rgba(246,241,234,0.08)', border: '1px solid rgba(246,241,234,0.15)',
-                color: '#F6F1EA', fontSize: 12, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap',
-              }}
-            >Visit Site <ExternalLink size={12} /></a>
+        <div className="wkm-right">
+          {project.url && project.url !== '#' && !project.isApp && (
+            <a href={project.url} target="_blank" rel="noopener noreferrer" className="wkm-btn" onClick={e => e.stopPropagation()}>
+              Visit site <ExternalLink size={12} aria-hidden />
+            </a>
           )}
-          <button type="button" onClick={onClose}
-            style={{ width: 36, height: 36, borderRadius: 6, background: 'rgba(246,241,234,0.08)', border: '1px solid rgba(246,241,234,0.15)', color: '#F6F1EA', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          ><X size={16} /></button>
+          <button type="button" className="wkm-btn wkm-btn--sq" onClick={onClose} aria-label="Close screenshots" data-autofocus><X size={16} /></button>
         </div>
       </div>
 
       <div
-        style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 56px', overflow: 'hidden' }}
+        className="wkm-stage"
         onClick={e => e.stopPropagation()}
+        onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={e => {
+          if (touchX.current == null || shots.length <= 1) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
+          if (Math.abs(dx) > 50) { dx > 0 ? prev() : next(); }
+        }}
       >
         {shots.length > 1 && (
-          <button type="button" onClick={e => { e.stopPropagation(); prev(); }}
-            style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', zIndex: 2, width: 40, height: 40, borderRadius: 6, background: 'rgba(246,241,234,0.10)', border: '1px solid rgba(246,241,234,0.18)', color: '#F6F1EA', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          ><ChevronLeft size={20} /></button>
+          <button type="button" className="wkm-arrow wkm-arrow--l" aria-label="Previous screenshot" onClick={e => { e.stopPropagation(); prev(); }}>
+            <ChevronLeft size={20} />
+          </button>
         )}
         <AnimatePresence mode="wait">
-          <motion.img key={idx} src={shot.src} alt={shot.caption}
+          <motion.img
+            key={idx} className="wkm-img" src={shot.src} alt={shot.caption}
             initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', borderRadius: 6 }}
           />
         </AnimatePresence>
         {shots.length > 1 && (
-          <button type="button" onClick={e => { e.stopPropagation(); next(); }}
-            style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', zIndex: 2, width: 40, height: 40, borderRadius: 6, background: 'rgba(246,241,234,0.10)', border: '1px solid rgba(246,241,234,0.18)', color: '#F6F1EA', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          ><ChevronRight size={20} /></button>
+          <button type="button" className="wkm-arrow wkm-arrow--r" aria-label="Next screenshot" onClick={e => { e.stopPropagation(); next(); }}>
+            <ChevronRight size={20} />
+          </button>
         )}
       </div>
 
-      <div onClick={e => e.stopPropagation()}
-        style={{ flexShrink: 0, height: FOOTER, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '0 20px' }}
-      >
-        <p style={{ fontSize: 13, color: 'rgba(246,241,234,0.45)', textAlign: 'center', margin: 0 }}>{shot.caption}</p>
+      <div className="wkm-foot" onClick={e => e.stopPropagation()}>
+        <p className="wkm-cap">{shot.caption}</p>
         {shots.length > 1 && (
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex' }}>
             {shots.map((_, i) => (
-              <button key={i} type="button" onClick={() => setIdx(i)}
-                style={{ width: i === idx ? 20 : 6, height: 6, borderRadius: 999, background: i === idx ? project.accent : 'rgba(246,241,234,0.25)', border: 'none', padding: 0, cursor: 'pointer', transition: 'all 0.2s ease' }}
-              />
+              <button key={i} type="button" className="wkm-dot" onClick={() => setIdx(i)} aria-label={`Go to screenshot ${i + 1}`} aria-current={i === idx}>
+                <span style={{ display: 'block', width: i === idx ? 20 : 6, height: 6, borderRadius: 999, background: i === idx ? '#75AADB' : 'rgba(255,255,255,0.35)', transition: 'width .2s ease' }} />
+              </button>
             ))}
           </div>
         )}
@@ -375,15 +375,11 @@ function Lightbox({ project, startIndex, onClose }: { project: Project; startInd
 }
 
 /* ─── Video Lightbox ───
-   Previously "Watch Demo" was a plain <a href={videoUrl} target="_blank">
-   pointing straight at the raw .mp4 file. With no <video> element in the
-   picture, playback was entirely up to browser/OS defaults — which is why
-   behavior differed: some desktop browsers default to downloading a
-   directly-linked video file, while most mobile browsers default to
-   playing it. Rendering an actual <video controls> element inside a modal
-   (same portal + overlay pattern as the screenshot Lightbox above) removes
-   that guesswork — playback is now always inline, on every platform. */
+   "Watch demo" opens a real <video controls> in a modal (same portal pattern as
+   the screenshot Lightbox) so playback is inline on every platform instead of
+   depending on whether the browser downloads or plays a directly-linked .mp4. */
 function VideoLightbox({ project, onClose }: { project: Project; onClose: () => void }) {
+  const dialogRef = useDialogFocus();
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -398,67 +394,29 @@ function VideoLightbox({ project, onClose }: { project: Project; onClose: () => 
     return () => { document.body.style.overflow = saved; };
   }, []);
 
-  // Autoplay once the element is mounted — catch() swallows the occasional
-  // browser autoplay-block; the visible native controls make manual play
-  // an easy fallback either way.
+  // catch() swallows the occasional browser autoplay block; native controls are the fallback.
   useEffect(() => {
     videoRef.current?.play?.().catch(() => {});
   }, []);
 
-  const HEADER = 56;
-
   const overlay = (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, width: '100vw', height: '100dvh',
-        zIndex: 2147483647, background: 'rgba(8,6,4,0.97)',
-        display: 'flex', flexDirection: 'column', overflow: 'hidden',
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          flexShrink: 0, height: HEADER, display: 'flex',
-          alignItems: 'center', justifyContent: 'space-between',
-          padding: '0 20px', borderBottom: '1px solid rgba(246,241,234,0.08)',
-        }}
-      >
-        <p style={{ fontFamily: 'serif', fontWeight: 700, fontSize: 14, color: '#F6F1EA', margin: 0 }}>
-          {project.title} — Demo
-        </p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {project.url && project.url !== '#' && (
-            <a href={project.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', height: 36,
-                borderRadius: 6, background: 'rgba(246,241,234,0.08)', border: '1px solid rgba(246,241,234,0.15)',
-                color: '#F6F1EA', fontSize: 12, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap',
-              }}
-            >Visit Site <ExternalLink size={12} /></a>
+    <div ref={dialogRef} className="wkm" role="dialog" aria-modal="true" aria-label={`${project.title} demo video`} onClick={onClose}>
+      <style>{MODAL_CSS}</style>
+
+      <div className="wkm-bar" onClick={e => e.stopPropagation()}>
+        <p className="wkm-title">{project.title}: demo</p>
+        <div className="wkm-right">
+          {project.url && project.url !== '#' && !project.isApp && (
+            <a href={project.url} target="_blank" rel="noopener noreferrer" className="wkm-btn" onClick={e => e.stopPropagation()}>
+              Visit site <ExternalLink size={12} aria-hidden />
+            </a>
           )}
-          <button type="button" onClick={onClose}
-            style={{ width: 36, height: 36, borderRadius: 6, background: 'rgba(246,241,234,0.08)', border: '1px solid rgba(246,241,234,0.15)', color: '#F6F1EA', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          ><X size={16} /></button>
+          <button type="button" className="wkm-btn wkm-btn--sq" onClick={onClose} aria-label="Close demo video" data-autofocus><X size={16} /></button>
         </div>
       </div>
 
-      <div
-        style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 24px', overflow: 'hidden' }}
-        onClick={e => e.stopPropagation()}
-      >
-        <video
-          ref={videoRef}
-          src={project.videoUrl}
-          controls
-          playsInline
-          preload="metadata"
-          style={{
-            display: 'block', maxWidth: '100%', maxHeight: '100%',
-            borderRadius: 8, background: '#000',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
-          }}
-        />
+      <div className="wkm-stage" style={{ padding: '20px 24px' }} onClick={e => e.stopPropagation()}>
+        <video ref={videoRef} className="wkm-video" src={project.videoUrl} controls playsInline preload="metadata" />
       </div>
     </div>
   );
@@ -466,506 +424,406 @@ function VideoLightbox({ project, onClose }: { project: Project; onClose: () => 
   return typeof document !== 'undefined' ? createPortal(overlay, document.body) : null;
 }
 
-/* ─── Visual Panel ─── */
+/* ─── Section styles ───
+   Same palette as Hero and Header: Botswana flag sky blue, black, white.
+   Hover and focus live in CSS so keyboard focus uses :focus-visible and no JS mutates styles. */
+const WORK_CSS = `
+  #work {
+    --sky: #75AADB; --live: #3ECF8E;
+    background: #fff; color: #000;
+    font-family: 'Archivo', var(--ff-body), system-ui, sans-serif;
+    border-top: 2px solid #000;
+  }
+  #work ::selection { background: #000; color: #fff; }
+  #work .wk-focus:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
 
-// Pick up to 5 screenshots evenly spaced from the full set
+  /* Type. Condensed Archivo for headings, same as the hero name. */
+  #work .wk-h { margin: 0; font-weight: 800; color: #000; font-variation-settings: 'wdth' 62; letter-spacing: -0.01em; line-height: 0.9; }
+  #work .wk-h1 { font-size: clamp(3.2rem, 9vw, 6.5rem); }
+  #work .wk-h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  #work .wk-h3 { font-size: clamp(2.2rem, 4.2vw, 3.2rem); line-height: 0.95; }
+  #work .wk-h4 { font-size: 1.9rem; line-height: 0.95; }
+  #work .wk-head { border-bottom: 2px solid #000; padding-bottom: 28px; }
+  #work .wk-lede { margin: 0; max-width: 40ch; font-size: 1.05rem; line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+  #work .wk-copy { margin: 0; font-size: 1rem; line-height: 1.6; font-weight: 500; color: #1d2933; text-wrap: pretty; }
+  #work .wk-meta { margin: 0; font-size: 0.9rem; font-weight: 600; color: #1d2933; }
+
+  /* Cards: flat, 2px black edge, same 4px corner as the buttons. */
+  #work .wk-card { border-radius: 4px; background: #fff; border: 2px solid #000; overflow: hidden; }
+  #work .wk-info { border-radius: 4px; border: 2px solid #000; padding: 28px; background: #fff; }
+  #work .wk-info--sky { background: var(--sky); }
+
+  /* Featured card: text + phone stage */
+  #work .wk-feature { display: grid; grid-template-columns: minmax(0,1fr); }
+  #work .wk-body { padding: 28px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
+  #work .wk-stage-wrap { position: relative; min-height: 430px; border-top: 2px solid #000; }
+  @media (min-width: 1024px) {
+    #work .wk-feature { grid-template-columns: minmax(0,1fr) 400px; }
+    #work .wk-feature.flip { grid-template-columns: 400px minmax(0,1fr); }
+    #work .wk-body { padding: 40px 44px; }
+    #work .wk-stage-wrap { border-top: 0; border-left: 2px solid #000; min-height: 450px; }
+    #work .wk-feature.flip .wk-stage-wrap { order: -1; border-left: 0; border-right: 2px solid #000; }
+  }
+
+  #work .wk-type { margin: 0; font-size: 0.95rem; font-weight: 700; }
+  #work .wk-pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #000; color: #fff; }
+  #work .wk-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
+
+  #work .wk-chip { padding: 4px 11px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; line-height: 1.4; color: #000; background: #fff; border: 1.5px solid #000; }
+
+  #work .wk-flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  #work .wk-flow li { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 700; }
+
+  /* Actions: same pair as the hero (solid black, outlined ghost). */
+  #work .wk-primary, #work .wk-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 22px; border-radius: 4px; cursor: pointer; border: 2px solid #000;
+    font-family: inherit; font-size: 0.9rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  #work .wk-primary { background: #000; color: #fff; }
+  #work .wk-primary:hover { background: #fff; color: #000; }
+  #work .wk-ghost { background: transparent; color: #000; }
+  #work .wk-ghost:hover { background: var(--sky); }
+
+  #work .wk-link {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+    font-size: 0.9rem; font-weight: 700; color: #000; text-decoration: underline;
+    text-decoration-color: transparent; text-underline-offset: 5px; text-decoration-thickness: 2px;
+    transition: text-decoration-color .15s;
+  }
+  #work .wk-link svg { transition: transform .15s; }
+  #work .wk-link:hover { text-decoration-color: #000; }
+  #work .wk-link:hover svg { transform: translateX(2px); }
+
+  /* Phone stage (featured) */
+  #work .wk-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px 20px 14px; }
+  #work .wk-open { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; cursor: pointer; }
+  #work .wk-open:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
+  #work .wk-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .25s; pointer-events: none; background: rgba(0,0,0,0.3); }
+  #work .wk-hint span { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 4px; color: #fff; font-size: 0.85rem; font-weight: 700; background: #000; border: 2px solid #fff; }
+  @media (hover: hover) { #work .wk-open:hover .wk-hint { opacity: 1; } }
+  #work .wk-count { position: absolute; top: 14px; right: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; color: #fff; background: #000; pointer-events: none; }
+  #work .wk-dots { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 6px 14px 0; border-radius: 4px; background: rgba(0,0,0,0.6); }
+  #work .wk-cap { margin: 4px 0 6px; font-size: 0.75rem; font-weight: 700; color: #fff; text-align: center; max-width: 220px; }
+  #work .wk-dot-btn { display: flex; align-items: center; padding: 8px 3px; background: none; border: 0; cursor: pointer; }
+  #work .wk-dot-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; border-radius: 4px; }
+
+  /* Compact cards */
+  #work .wk-thumb { position: relative; display: block; width: 100%; height: 220px; overflow: hidden; border: 0; cursor: pointer; }
+  #work .wk-thumb:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
+  #work .wk-thumb-phone { position: absolute; left: 50%; top: 28px; width: 132px; aspect-ratio: 9 / 16; transform: translateX(-50%); border-radius: 22px; background: #000; padding: 9px 4px 4px; box-shadow: 0 24px 44px rgba(0,0,0,0.35); transition: transform .3s; }
+  @media (hover: hover) { #work .wk-thumb:hover .wk-thumb-phone { transform: translateX(-50%) translateY(-6px); } }
+  #work .wk-thumb-phone img { display: block; width: 100%; height: 100%; border-radius: 16px; object-fit: cover; object-position: top center; }
+
+  #work .wk-sq { margin-top: 9px; width: 7px; height: 7px; background: #000; flex-shrink: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #work .wk-link svg, #work .wk-thumb-phone, #work .wk-hint { transition: none; }
+    #work .wk-link:hover svg { transform: none; }
+    #work .wk-thumb:hover .wk-thumb-phone { transform: translateX(-50%); }
+  }
+`;
+
+const stageBg = (p: Project): React.CSSProperties => ({
+  background: `radial-gradient(circle at 72% 18%, ${p.accent}30, transparent 55%), linear-gradient(135deg, ${p.bgFrom}, ${p.bgTo})`,
+});
+
+/* ─── Phone stage: crossfading screenshots. Advances only while a mouse hovers it.
+   Touch and keyboard users get the dots, so nothing moves without being asked. ─── */
 function pickSlides(screenshots: Screenshot[], max = 5): Screenshot[] {
-  if (screenshots.length === 0) return [];
   if (screenshots.length <= max) return screenshots;
   const step = (screenshots.length - 1) / (max - 1);
   return Array.from({ length: max }, (_, i) => screenshots[Math.round(i * step)]);
 }
 
-function ProjectSlideshow({ project, onOpenLightbox, flagship = false }: { project: Project; onOpenLightbox: () => void; flagship?: boolean }) {
-  const allSlides = pickSlides(project.screenshots);
-
-  const [failedSrcs, setFailedSrcs] = useState<Set<string>>(new Set());
-  const slides = allSlides.filter(s => !failedSrcs.has(s.src));
-  const markFailed = (src: string) =>
-    setFailedSrcs(prev => (prev.has(src) ? prev : new Set(prev).add(src)));
-
+function PhoneStage({ project, onOpen }: { project: Project; onOpen: () => void }) {
+  const reduced = useReducedMotion();
+  const [failed, setFailed] = useState<Set<string>>(new Set());
+  const slides = pickSlides(project.screenshots).filter(s => !failed.has(s.src));
   const [idx, setIdx] = useState(0);
-  const [fading, setFading] = useState(false);
-  const [inView, setInView] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [hovering, setHovering] = useState(false);
+
+  useEffect(() => { if (idx >= slides.length && slides.length > 0) setIdx(0); }, [slides.length, idx]);
 
   useEffect(() => {
-    if (idx >= slides.length && slides.length > 0) setIdx(0);
-  }, [slides.length, idx]);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.4 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (slides.length <= 1 || !inView) return;
-    const t = setInterval(() => {
-      setFading(true);
-      setTimeout(() => {
-        setIdx(i => (i + 1) % slides.length);
-        setFading(false);
-      }, 280);
-    }, 3200);
+    if (!hovering || reduced || slides.length <= 1) return;
+    const t = setInterval(() => setIdx(i => (i + 1) % slides.length), 2800);
     return () => clearInterval(t);
-  }, [slides.length, inView]);
-
-  const goTo = (i: number) => {
-    if (i === idx) return;
-    setFading(true);
-    setTimeout(() => { setIdx(i); setFading(false); }, 280);
-  };
+  }, [hovering, reduced, slides.length]);
 
   if (slides.length === 0) {
-    return (
-      <div
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ background: `linear-gradient(135deg, ${project.bgFrom}, ${project.bgTo})` }}
-      >
-        <div className="flex flex-col items-center gap-3 opacity-40">
-          <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center"
-            style={{ background: project.accent + '20', border: `1px solid ${project.accent}40` }}
-          >
-            <span style={{ fontSize: 28 }}>
-              {project.slug === 'bitroot' ? '⚡' : project.isApp ? '📱' : '🌐'}
-            </span>
-          </div>
-          <span style={{ fontSize: 11, fontWeight: 600, color: project.accent, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-            {project.title}
-          </span>
-        </div>
-      </div>
-    );
+    return <div className="absolute inset-0" style={stageBg(project)} aria-hidden />;
   }
 
   return (
     <div
-      ref={containerRef}
-      className="absolute inset-0 overflow-hidden cursor-pointer group/panel flex flex-col items-center justify-center"
-      style={{ background: `linear-gradient(135deg, ${project.bgFrom}, ${project.bgTo})`, padding: '20px 20px 16px', gap: 14 }}
-      onClick={onOpenLightbox}
+      className="wk-stage"
+      style={stageBg(project)}
+      onPointerEnter={e => { if (e.pointerType === 'mouse') setHovering(true); }}
+      onPointerLeave={() => setHovering(false)}
     >
+      <button type="button" className="wk-open" onClick={onOpen} aria-label={`Open ${project.title} screenshots (${project.screenshots.length})`}>
+        <span className="wk-hint"><span><Images size={15} aria-hidden /> View {project.screenshots.length} screenshots</span></span>
+      </button>
+
       <div
+        aria-hidden
         style={{
-          position: 'relative',
-          width: flagship ? 'clamp(170px, 38vw, 220px)' : 'clamp(140px, 32vw, 182px)',
-          aspectRatio: '9 / 16',
-          flexShrink: 0,
-          borderRadius: 22,
-          background: '#0a0a0a',
-          padding: '10px 5px 5px',
-          boxShadow: '0 20px 44px rgba(0,0,0,0.28), 0 2px 10px rgba(0,0,0,0.18)',
+          position: 'relative', width: 'clamp(150px, 30vw, 196px)', aspectRatio: '9 / 16', flexShrink: 0,
+          borderRadius: 26, background: '#000', padding: '11px 5px 5px',
+          boxShadow: '0 28px 56px rgba(0,0,0,0.35), 0 2px 10px rgba(0,0,0,0.2)',
         }}
       >
-        <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 16, overflow: 'hidden', background: '#111' }}>
-          {slides.map((shot, i) => (
+        <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 20, overflow: 'hidden', background: '#111' }}>
+          {slides.map((s, i) => (
             <img
-              key={shot.src}
-              src={shot.src}
-              alt={shot.caption}
-              onError={() => markFailed(shot.src)}
+              key={s.src} src={s.src} alt=""
+              onError={() => setFailed(prev => new Set(prev).add(s.src))}
               style={{
                 position: 'absolute', inset: 0, width: '100%', height: '100%',
                 objectFit: 'contain', objectPosition: 'top center',
-                opacity: i === idx ? (fading ? 0 : 1) : 0,
-                transition: 'opacity 0.28s ease',
+                opacity: i === idx ? 1 : 0, transition: reduced ? 'none' : 'opacity .45s ease',
               }}
             />
           ))}
         </div>
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute', top: 3, left: '50%', transform: 'translateX(-50%)',
-            width: '26%', height: 5, background: '#000', borderRadius: 999, zIndex: 2,
-          }}
-        />
+        <div style={{ position: 'absolute', top: 4, left: '50%', transform: 'translateX(-50%)', width: '26%', height: 5, background: '#000', borderRadius: 999 }} />
       </div>
 
-      <div
-        className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/panel:opacity-100 transition-opacity duration-300"
-        style={{ background: 'rgba(0,0,0,0.28)' }}
-      >
-        <div
-          className="flex items-center gap-2.5 px-5 py-2.5 rounded-full text-white text-xs font-semibold"
-          style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.3)' }}
-        >
-          <Images size={14} /> View {project.screenshots.length} Screenshots
-        </div>
-      </div>
+      <span className="wk-count" aria-hidden><Images size={12} /> {project.screenshots.length} screens</span>
 
       {slides.length > 1 && (
-        <div
-          className="flex flex-col items-center gap-2"
-          style={{ padding: '8px 14px', borderRadius: 12, background: 'rgba(0,0,0,0.38)', backdropFilter: 'blur(6px)', pointerEvents: 'none' }}
-        >
-          <span style={{ fontSize: 9, fontWeight: 600, color: 'rgba(255,255,255,0.75)', letterSpacing: '0.14em', textTransform: 'uppercase', textAlign: 'center', maxWidth: 220 }}>
-            {slides[idx]?.caption.split('—')[0].trim()}
-          </span>
-          <div style={{ display: 'flex', gap: 5, pointerEvents: 'auto' }}>
-            {slides.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={e => { e.stopPropagation(); goTo(i); }}
-                aria-label={`Slide ${i + 1}`}
-                style={{
-                  width: i === idx ? 16 : 6, height: 6, borderRadius: 999, border: 'none', padding: 0, cursor: 'pointer',
-                  background: i === idx ? '#fff' : 'rgba(255,255,255,0.38)',
-                  transition: 'all 0.25s ease',
-                }}
-              />
+        <div className="wk-dots">
+          <div style={{ display: 'flex' }}>
+            {slides.map((s, i) => (
+              <button key={s.src} type="button" className="wk-dot-btn" aria-label={`Show screenshot ${i + 1}: ${s.caption}`} aria-current={i === idx} onClick={() => setIdx(i)}>
+                <span style={{ display: 'block', width: i === idx ? 18 : 6, height: 6, borderRadius: 999, background: i === idx ? '#fff' : 'rgba(255,255,255,0.4)', transition: 'width .25s' }} />
+              </button>
             ))}
           </div>
+          <p className="wk-cap" aria-hidden>{slides[idx]?.caption.split('—')[0].trim()}</p>
         </div>
       )}
     </div>
   );
 }
 
-/* ─── Work Section ─── */
+/* ─── Compact thumbnail (static: a phone peeking up from the bottom) ─── */
+function Thumb({ project, onOpen }: { project: Project; onOpen: () => void }) {
+  const [ok, setOk] = useState(true);
+  const src = project.previewImage ?? project.screenshots[0]?.src;
+  return (
+    <button type="button" className="wk-thumb" style={stageBg(project)} onClick={onOpen} aria-label={`Open ${project.title} screenshots (${project.screenshots.length})`}>
+      {ok && src && (
+        <span className="wk-thumb-phone" aria-hidden>
+          <img src={src} alt="" onError={() => setOk(false)} style={{ objectPosition: project.previewPosition ?? 'top center' }} />
+        </span>
+      )}
+      <span className="wk-count" aria-hidden><Images size={12} /> {project.screenshots.length} screens</span>
+    </button>
+  );
+}
+
+/* ─── Actions. Web projects lead with the live site. The Android app leads with the demo video,
+   because most visitors won't install an unknown APK. ─── */
+function Actions({ p, onDemo }: { p: Project; onDemo: (p: Project) => void }) {
+  const demoLabel = <><Play size={14} aria-hidden /> Watch demo</>;
+  if (p.isApp) {
+    return (
+      <>
+        {p.videoUrl && <button type="button" className="wk-primary wk-focus" onClick={() => onDemo(p)}>{demoLabel}</button>}
+        <a href={p.url} download rel="noopener noreferrer" className="wk-ghost wk-focus">
+          <Download size={14} aria-hidden /> Download APK (Android)
+        </a>
+      </>
+    );
+  }
+  return (
+    <>
+      <a href={p.url} target="_blank" rel="noopener noreferrer" className="wk-primary wk-focus">
+        Visit site <ArrowUpRight size={14} aria-hidden />
+      </a>
+      {p.videoUrl && <button type="button" className="wk-ghost wk-focus" onClick={() => onDemo(p)}>{demoLabel}</button>}
+    </>
+  );
+}
+
+function LiveBadge({ p }: { p: Project }) {
+  if (p.isApp) return <span className="wk-pill">Android</span>;
+  return <span className="wk-pill"><i aria-hidden />Live</span>;
+}
+
+/* ─── Section ─── */
 export default function Work() {
+  const reduced = useReducedMotion();
   const [lightbox, setLightbox] = useState<{ project: Project; index: number } | null>(null);
   const [videoLightbox, setVideoLightbox] = useState<Project | null>(null);
 
+  const reveal = {
+    initial:     { opacity: 0, y: reduced ? 0 : 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport:    { once: true, margin: '-60px' },
+    transition:  { duration: reduced ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] as const },
+  };
+  const open = (project: Project) => project.screenshots.length > 0 && setLightbox({ project, index: 0 });
+
   return (
     <>
-      <section id="work" style={{ background: 'var(--bg-section)' }}>
-        <div className="divider" />
+      <section id="work">
+        <style>{WORK_CSS}</style>
 
         <div className="max-w-6xl mx-auto px-6 lg:px-10 py-20 lg:py-28">
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="mb-14"
-          >
-            <p className="eyebrow mb-4">Featured Work</p>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
-              <div className="lg:col-span-6">
-                <h2
-                  className="font-display font-bold leading-tight"
-                  style={{ fontSize: 'clamp(2rem,4.5vw,3.2rem)', color: 'var(--ink)', letterSpacing: '-0.025em' }}
-                >
-                  Production<br />
-                  <em style={{ color: '#3ECF8E' }}>Projects</em>
-                </h2>
-              </div>
-              <div className="lg:col-span-5 lg:col-start-8">
-                <p className="font-body text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                  Six production projects across web and mobile — from polished client work to an AI pipeline and an Android app.
-                </p>
-              </div>
-            </div>
+          {/* Header */}
+          <motion.div {...reveal} className="wk-head mb-12 lg:mb-14 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+            <h2 className="wk-h wk-h1 lg:col-span-8">Products I&rsquo;ve shipped.</h2>
+            <p className="wk-lede lg:col-span-4">
+              Three product builds first, then client sites and an Android app. Every link below goes to something running now.
+            </p>
           </motion.div>
 
-          <div className="space-y-5 mb-14">
-            {PROJECTS.map((p, cardIdx) => {
-              const hasLiveUrl = p.url !== '#';
-
-              return (
-                <motion.article
-                  key={p.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: cardIdx * 0.06 }}
-                  className="group"
-                  style={{
-                    borderRadius: 18,
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    overflow: 'hidden',
-                    transition: 'box-shadow 0.35s ease, border-color 0.35s ease, transform 0.35s ease',
-                  }}
-                  whileHover={{
-                    y: -3,
-                    boxShadow: `0 24px 64px rgba(0,0,0,0.09), 0 0 0 1px ${p.accent}28`,
-                    borderColor: p.accent + '50',
-                  }}
-                >
-                  <div style={{ height: 3, background: `linear-gradient(90deg, ${p.accent}, ${p.accent}55)` }} />
-
-                  <div className={`grid grid-cols-1 ${cardIdx % 2 === 0 ? (cardIdx === 0 ? 'lg:grid-cols-[1fr_460px]' : 'lg:grid-cols-[1fr_380px]') : 'lg:grid-cols-[380px_1fr]'}`}>
-
-                    {cardIdx % 2 !== 0 && (
-                      <div
-                        className="relative overflow-hidden order-last lg:order-first"
-                        style={{
-                          minHeight: 'clamp(340px, 55vw, 420px)',
-                          borderBottom: '1px solid var(--border)',
-                        }}
-                      >
-                        <ProjectSlideshow
-                          project={p}
-                          onOpenLightbox={() => p.screenshots.length > 0 && setLightbox({ project: p, index: 0 })}
-                        />
+          {/* Featured */}
+          <div className="flex flex-col gap-6 mb-16">
+            {FEATURED.map((p, i) => (
+              <motion.article key={p.slug} {...reveal} className="wk-card">
+                <div className={`wk-feature${i % 2 === 1 ? ' flip' : ''}`}>
+                  <div className="wk-body">
+                    <div>
+                      <div className="flex items-center gap-3 flex-wrap mb-4">
+                        <p className="wk-type">{p.type}</p>
+                        <LiveBadge p={p} />
                       </div>
-                    )}
+                      <h3 className="wk-h wk-h3" style={{ marginBottom: 14 }}>{p.title}</h3>
+                      <p className="wk-copy" style={{ margin: '0 0 20px', maxWidth: '52ch' }}>{p.summary}</p>
 
-                    <div className="flex flex-col justify-between p-6 lg:p-9">
-                      <div>
-                        <div className="flex items-center gap-2 mb-4 flex-wrap">
-                          <span
-                            style={{
-                              padding: '3px 10px', borderRadius: 999,
-                              fontSize: '0.68rem', fontWeight: 600,
-                              fontFamily: "'DM Sans', sans-serif",
-                              background: `${p.accent}14`, color: textOnLight(p.accent),
-                            }}
-                          >
-                            {p.type}
-                          </span>
-                          {p.isApp && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 999, fontSize: '0.6rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', background: `${p.accent}15`, color: textOnLight(p.accent) }}>
-                              <Smartphone size={9} /> Android
-                            </span>
-                          )}
-                          {!p.isApp && hasLiveUrl && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px', borderRadius: 999, fontSize: '0.6rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', background: '#16a34a14', color: '#15803d' }}>
-                              <span className="dot-pulse" style={{ width: 5, height: 5, borderRadius: '50%', background: '#15803d', display: 'inline-block' }} />
-                              Live
-                            </span>
-                          )}
-                          {p.demoNote && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px', borderRadius: 999, fontSize: '0.6rem', fontWeight: 700, letterSpacing: '0.06em', background: 'rgba(99,102,241,0.1)', color: '#4f46e5', border: '1px solid rgba(99,102,241,0.25)' }}>
-                              {p.demoNote}
-                            </span>
-                          )}
+                      {p.result && <p className="wk-meta" style={{ margin: '0 0 20px', color: '#000' }}>{p.result}</p>}
+
+                      {p.flow && (
+                        <div style={{ margin: '0 0 20px' }}>
+                          <ol className="wk-flow" aria-label="Pipeline steps">
+                            {p.flow.map((step, k) => (
+                              <li key={step}>
+                                {step}
+                                {k < p.flow!.length - 1 && <ArrowRight size={13} aria-hidden />}
+                              </li>
+                            ))}
+                          </ol>
+                          {p.detail && <p className="wk-meta" style={{ margin: '10px 0 0', maxWidth: '52ch', fontWeight: 500, lineHeight: 1.6 }}>{p.detail}</p>}
                         </div>
+                      )}
 
-                        <h3
-                          className="font-display font-bold mb-2"
-                          style={{ fontSize: 'clamp(1.3rem,2.5vw,1.65rem)', color: 'var(--ink)', letterSpacing: '-0.025em', lineHeight: 1.15 }}
-                        >
-                          {p.title}
-                        </h3>
+                      <ul className="list-none m-0 p-0 flex flex-wrap gap-2">
+                        {p.stack.map(t => <li key={t} className="wk-chip">{t}</li>)}
+                      </ul>
+                    </div>
 
-                        <p
-                          className="font-body text-sm mb-5"
-                          style={{
-                            color: 'var(--ink-muted)', lineHeight: 1.7, maxWidth: '52ch',
-                            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {p.description}
-                        </p>
-
-                        <div className="flex flex-wrap gap-1.5 mb-6">
-                          {p.stack.slice(0, cardIdx === 0 ? p.stack.length : 3).map(t => (
-                            <span key={t} style={{ padding: '3px 10px', borderRadius: 6, fontSize: '0.68rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", background: 'var(--bg-field)', border: '1px solid var(--border)', color: 'var(--ink-mid)', letterSpacing: '0.01em' }}>
-                              {t}
-                            </span>
-                          ))}
-                          {cardIdx !== 0 && p.stack.length > 3 && (
-                            <span style={{ padding: '3px 10px', borderRadius: 6, fontSize: '0.68rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", background: 'var(--bg-field)', border: '1px solid var(--border)', color: 'var(--ink-muted)' }}>
-                              +{p.stack.length - 3}
-                            </span>
-                          )}
-                        </div>
+                    <div>
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-2">
+                        <Actions p={p} onDemo={setVideoLightbox} />
                       </div>
-
-                      <div className="flex flex-col gap-3">
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          {p.isApp ? (
-                            <>
-                              {hasLiveUrl ? (
-                                <a href={p.url} download
-                                  className="inline-flex items-center justify-center gap-2 flex-1"
-                                  style={{ padding: '10px 20px', borderRadius: 10, background: p.accent, color: onAccent(p.accent), fontSize: '0.75rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", textDecoration: 'none', letterSpacing: '0.01em', whiteSpace: 'nowrap', transition: 'opacity 0.2s ease' }}
-                                  onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.opacity = '0.85')}
-                                  onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.opacity = '1')}
-                                >
-                                  <Download size={13} /> Download APK
-                                </a>
-                              ) : (
-                                <span className="inline-flex items-center justify-center gap-2 flex-1" style={{ padding: '10px 20px', borderRadius: 10, background: p.accent, color: onAccent(p.accent), fontSize: '0.75rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", opacity: 0.35, cursor: 'not-allowed' }}>
-                                  <Download size={13} /> Coming Soon
-                                </span>
-                              )}
-                              {p.videoUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() => setVideoLightbox(p)}
-                                  className="inline-flex items-center justify-center gap-2 flex-1"
-                                  style={{ padding: '10px 20px', borderRadius: 10, background: 'transparent', border: `1.5px solid ${p.accent}`, color: textOnLight(p.accent), fontSize: '0.75rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", letterSpacing: '0.01em', whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background-color 0.2s ease, color 0.2s ease' }}
-                                  onMouseEnter={e => { const el = e.currentTarget as HTMLButtonElement; el.style.background = p.accent; el.style.color = onAccent(p.accent); }}
-                                  onMouseLeave={e => { const el = e.currentTarget as HTMLButtonElement; el.style.background = 'transparent'; el.style.color = textOnLight(p.accent); }}
-                                >
-                                  <Play size={13} /> Watch Demo
-                                </button>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              <a href={p.url} target="_blank" rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center gap-2 flex-1"
-                                style={{ padding: '10px 20px', borderRadius: 10, background: p.accent, color: onAccent(p.accent), fontSize: '0.75rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", textDecoration: 'none', letterSpacing: '0.01em', whiteSpace: 'nowrap', transition: 'opacity 0.2s ease' }}
-                                onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.opacity = '0.85')}
-                                onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.opacity = '1')}
-                              >
-                                <ArrowUpRight size={13} /> Visit Site
-                              </a>
-                              {p.videoUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() => setVideoLightbox(p)}
-                                  className="inline-flex items-center justify-center gap-2 flex-1"
-                                  style={{ padding: '10px 20px', borderRadius: 10, background: 'transparent', border: `1.5px solid ${p.accent}`, color: textOnLight(p.accent), fontSize: '0.75rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", letterSpacing: '0.01em', whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background-color 0.2s ease, color 0.2s ease' }}
-                                  onMouseEnter={e => { const el = e.currentTarget as HTMLButtonElement; el.style.background = p.accent; el.style.color = onAccent(p.accent); }}
-                                  onMouseLeave={e => { const el = e.currentTarget as HTMLButtonElement; el.style.background = 'transparent'; el.style.color = textOnLight(p.accent); }}
-                                >
-                                  <Play size={13} /> Watch Demo
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <a href={`/projects/${p.slug}`}
-                            style={{ color: 'var(--ink-mid)', fontSize: '0.75rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", textDecoration: 'none', borderBottom: '1px solid transparent', transition: 'color 0.2s ease, border-color 0.2s ease', paddingBottom: 1 }}
-                            onMouseEnter={e => { const el = e.currentTarget as HTMLAnchorElement; el.style.color = 'var(--ink)'; el.style.borderColor = 'var(--ink)'; }}
-                            onMouseLeave={e => { const el = e.currentTarget as HTMLAnchorElement; el.style.color = 'var(--ink-mid)'; el.style.borderColor = 'transparent'; }}
-                          >
-                            Case Study
+                      <div className="flex flex-wrap items-center gap-x-6">
+                        <a href={`/projects/${p.slug}`} className="wk-link wk-focus">Read the case study <ArrowRight size={14} aria-hidden /></a>
+                        {p.architectureUrl && (
+                          <a href={p.architectureUrl} target="_blank" rel="noopener noreferrer" className="wk-link wk-focus">
+                            Architecture <ArrowUpRight size={14} aria-hidden />
                           </a>
-
-                          {p.architectureUrl && (
-                            <a href={p.architectureUrl} target="_blank" rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5"
-                              style={{ color: '#1a7a52', fontSize: '0.75rem', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", textDecoration: 'none', transition: 'opacity 0.2s ease' }}
-                              onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.opacity = '0.7')}
-                              onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.opacity = '1')}
-                            >
-                              Architecture <ArrowUpRight size={13} />
-                            </a>
-                          )}
-                        </div>
+                        )}
                       </div>
                     </div>
-
-                    {cardIdx % 2 === 0 && (
-                    <div
-                      className="relative overflow-hidden"
-                      style={{
-                        minHeight: cardIdx === 0 ? 'clamp(380px, 58vw, 480px)' : 'clamp(340px, 55vw, 420px)',
-                        borderTop: '1px solid var(--border)',
-                      }}
-                    >
-                      <ProjectSlideshow
-                        project={p}
-                        flagship={cardIdx === 0}
-                        onOpenLightbox={() => p.screenshots.length > 0 && setLightbox({ project: p, index: 0 })}
-                      />
-                    </div>
-                    )}
                   </div>
-                </motion.article>
-              );
-            })}
+
+                  <div className="wk-stage-wrap">
+                    <PhoneStage project={p} onOpen={() => open(p)} />
+                  </div>
+                </div>
+              </motion.article>
+            ))}
           </div>
 
-          <div className="divider mb-16" />
+          {/* Client sites + mobile: compact */}
+          <motion.h3 {...reveal} className="wk-h wk-h2" style={{ marginBottom: 24 }}>Client sites and mobile</motion.h3>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-20">
+            {MORE.map(p => (
+              <motion.article key={p.slug} {...reveal} className="wk-card flex flex-col">
+                <Thumb project={p} onOpen={() => open(p)} />
+                <div className="flex flex-col flex-1 gap-4 p-6" style={{ borderTop: '2px solid #000' }}>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <p className="wk-type">{p.type}</p>
+                    <LiveBadge p={p} />
+                  </div>
+                  <h4 className="wk-h wk-h4">{p.title}</h4>
+                  <p className="wk-copy" style={{ fontSize: '0.95rem' }}>{p.summary}</p>
+                  {p.result && <p className="wk-meta" style={{ color: '#000' }}>{p.result}</p>}
+                  <ul className="list-none m-0 p-0 flex flex-wrap gap-2">
+                    {p.stack.slice(0, 4).map(t => <li key={t} className="wk-chip">{t}</li>)}
+                  </ul>
+                  <div className="mt-auto pt-2">
+                    <div className="flex flex-wrap gap-3 mb-1">
+                      <Actions p={p} onDemo={setVideoLightbox} />
+                    </div>
+                    <a href={`/projects/${p.slug}`} className="wk-link wk-focus">Read the case study <ArrowRight size={14} aria-hidden /></a>
+                  </div>
+                </div>
+              </motion.article>
+            ))}
+          </div>
 
-          <motion.p
-            className="eyebrow mb-8"
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-          >
+          {/* Background */}
+          <motion.h3 {...reveal} className="wk-h wk-h2" style={{ marginBottom: 24, paddingTop: 40, borderTop: '2px solid #000' }}>
             Background
-          </motion.p>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45 }}
-              className="card p-7"
-            >
+          </motion.h3>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <motion.div {...reveal} className="wk-info">
               <div className="flex items-start justify-between mb-5 gap-4">
                 <div>
-                  <h3 className="font-display font-bold text-lg mb-0.5" style={{ color: 'var(--ink)', letterSpacing: '-0.015em' }}>Founder & Software Engineer</h3>
-                  <p className="font-body font-semibold text-sm" style={{ color: '#3ECF8E' }}>BITROOT</p>
+                  <h4 className="wk-h" style={{ fontSize: '1.6rem', lineHeight: 1, marginBottom: 6 }}>Founder and software engineer</h4>
+                  <p className="wk-type">Bitroot</p>
                 </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0 mt-0.5">
-                  <Calendar className="w-3 h-3" style={{ color: '#3ECF8E' }} />
-                  <span className="font-body text-xs" style={{ color: 'var(--ink-muted)' }}>2024 – Present</span>
+                <div className="flex items-center gap-1.5 flex-shrink-0 mt-1">
+                  <Calendar size={13} aria-hidden />
+                  <span className="wk-meta" style={{ fontSize: '0.85rem' }}>2024 to present</span>
                 </div>
               </div>
-              <ul className="space-y-2.5">
+              <ul className="list-none m-0 p-0 flex flex-col gap-3">
                 {[
-                  'Architected and shipped six production projects from scratch — including an AI/RAG pipeline',
+                  'Architected and shipped six production projects from scratch, including an AI/RAG pipeline',
                   'Android app built with React Native, Expo SDK, and EAS Build',
                   'Multi-tenant database design with complete tenant data isolation',
-                  'CI/CD pipelines, Vercel deployments, performance monitoring',
+                  'Deployments on Vercel, Render and EAS Build',
                   'Secure authentication, role-based access, audit logging',
-                ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-2.5">
-                    <div className="mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#3ECF8E' }} />
-                    <span className="font-body text-sm" style={{ color: 'var(--ink-muted)', lineHeight: 1.65 }}>{item}</span>
+                ].map(item => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span aria-hidden className="wk-sq" />
+                    <span className="wk-copy" style={{ fontSize: '0.95rem' }}>{item}</span>
                   </li>
                 ))}
               </ul>
             </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: 0.08 }}
-              className="card p-7 flex flex-col justify-between"
-            >
+            <motion.div {...reveal} className="wk-info wk-info--sky flex flex-col justify-between">
               <div>
-                <p className="eyebrow mb-5" style={{ fontSize: '0.6rem' }}>Education</p>
-                <h3 className="font-display font-bold leading-snug mb-2" style={{ fontSize: '1.1rem', color: 'var(--ink)', letterSpacing: '-0.015em' }}>
-                  BSc Software Engineering<br />with Multimedia
-                </h3>
-                <p className="font-body text-sm mb-1" style={{ color: 'var(--ink-muted)' }}>Limkokwing University of Creative Technology</p>
-                <p className="font-body text-xs" style={{ color: 'var(--ink-muted)' }}>2019 – 2024</p>
+                <p className="wk-type" style={{ marginBottom: 10 }}>Education</p>
+                <h4 className="wk-h" style={{ fontSize: '1.9rem', lineHeight: 0.98, marginBottom: 12 }}>BSc Software Engineering with Multimedia</h4>
+                <p className="wk-type" style={{ fontWeight: 500, marginBottom: 2 }}>Limkokwing University of Creative Technology</p>
+                <p className="wk-type" style={{ fontWeight: 500 }}>2019 to 2024</p>
               </div>
-              <div className="mt-7 pt-5" style={{ borderTop: '1px solid var(--border)' }}>
-                <p className="eyebrow mb-3" style={{ fontSize: '0.6rem' }}>Core Stack</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {['Next.js', 'TypeScript', 'PostgreSQL', 'Supabase', 'Node.js', 'React Native', 'Python', 'LangChain'].map(t => (
-                    <span key={t} className="tag" style={{ background: 'rgba(62,207,142,0.08)', borderColor: 'rgba(62,207,142,0.25)', color: '#1a7a52', fontWeight: 600 }}>{t}</span>
+              <div className="mt-7 pt-5" style={{ borderTop: '2px solid #000' }}>
+                <p className="wk-type" style={{ marginBottom: 12 }}>Core stack</p>
+                <ul className="list-none m-0 p-0 flex flex-wrap gap-2">
+                  {['Next.js', 'TypeScript', 'PostgreSQL', 'Supabase', 'Node.js', 'React Native', 'Python'].map(t => (
+                    <li key={t} className="wk-chip">{t}</li>
                   ))}
-                </div>
+                </ul>
               </div>
             </motion.div>
           </div>
 
         </div>
-        <div className="divider" />
       </section>
 
-      {lightbox && (
-        <Lightbox
-          project={lightbox.project}
-          startIndex={lightbox.index}
-          onClose={() => setLightbox(null)}
-        />
-      )}
-
-      {videoLightbox && (
-        <VideoLightbox
-          project={videoLightbox}
-          onClose={() => setVideoLightbox(null)}
-        />
-      )}
+      {lightbox && <Lightbox project={lightbox.project} startIndex={lightbox.index} onClose={() => setLightbox(null)} />}
+      {videoLightbox && <VideoLightbox project={videoLightbox} onClose={() => setVideoLightbox(null)} />}
     </>
   );
 }

@@ -1,5 +1,5 @@
 'use client';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Mail, MapPin, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
@@ -7,20 +7,18 @@ import { EMAIL, MAILTO_HREF, PHONE_DISPLAY, WA_HREF } from '@/lib/site-config';
 
 function WhatsAppIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
-    <svg className={className} style={style} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <svg className={className} style={style} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden>
       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
     </svg>
   );
 }
 
 const METHODS = [
-  { icon: Mail,         label: 'Email',     value: EMAIL,         note: 'Best for project discussions',      href: MAILTO_HREF, isWA: false },
-  { icon: WhatsAppIcon, label: 'WhatsApp',  value: PHONE_DISPLAY, note: 'Direct messages & quick questions', href: WA_HREF,      isWA: true  },
+  { icon: Mail,         label: 'Email',    value: EMAIL,         note: 'Best for project discussions',      href: MAILTO_HREF },
+  { icon: WhatsAppIcon, label: 'WhatsApp', value: PHONE_DISPLAY, note: 'Direct messages and quick questions', href: WA_HREF },
 ];
 
-// Rendered as a plain block, not a link — there's no real destination for
-// this one (it isn't a maps link), so it shouldn't share the hover/tap
-// affordance of the two methods above that actually go somewhere.
+// Plain block, not a link: there's no real destination for it.
 const LOCATION = { icon: MapPin, label: 'Location', value: 'Gaborone, Botswana', note: 'Remote work worldwide' };
 
 const TYPES = [
@@ -34,8 +32,65 @@ type Status = 'idle' | 'success' | 'error';
 // `website` is a honeypot: hidden from people, tempting to bots.
 const EMPTY_FORM = { name: '', email: '', company: '', projectType: '', message: '', website: '' };
 
+// Same palette as Hero, Header and Work: Botswana flag sky blue, black, white.
+const CONTACT_CSS = `
+  #contact {
+    --sky: #75AADB; --live: #3ECF8E;
+    background: var(--sky); color: #000; border-top: 2px solid #000;
+    font-family: 'Archivo', var(--ff-body), system-ui, sans-serif;
+  }
+  #contact ::selection { background: #000; color: #fff; }
+  #contact a:focus-visible, #contact button:focus-visible { outline: 3px solid #000; outline-offset: 3px; border-radius: 4px; }
+
+  #contact .ct-h { margin: 0; font-weight: 800; color: #000; font-variation-settings: 'wdth' 62; letter-spacing: -0.01em; line-height: 0.9; }
+  #contact .ct-h1 { font-size: clamp(3.2rem, 9vw, 6.5rem); }
+  #contact .ct-h3 { font-size: 1.9rem; line-height: 0.95; }
+  #contact .ct-head { border-bottom: 2px solid #000; padding-bottom: 28px; }
+  #contact .ct-lede { margin: 0; max-width: 40ch; font-size: 1.05rem; line-height: 1.5; font-weight: 500; }
+
+  #contact .ct-card { border: 2px solid #000; border-radius: 4px; background: #fff; padding: 28px; }
+
+  #contact .ct-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px; border: 2px solid #000; border-radius: 4px; background: #fff; color: #000; text-decoration: none; transition: background .15s; }
+  #contact a.ct-row:hover { background: var(--sky); }
+  #contact .ct-tile { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 4px; background: #000; color: #fff; }
+  #contact .ct-row-label { margin: 0 0 2px; font-size: 0.95rem; font-weight: 700; }
+  #contact .ct-row-value { margin: 0 0 2px; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+  #contact .ct-row-note  { margin: 0; font-size: 0.85rem; font-weight: 500; color: #33424f; }
+
+  #contact .ct-note { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 4px; background: #000; color: #fff; }
+  #contact .ct-note b { display: inline-flex; align-items: center; gap: 10px; font-size: 0.95rem; }
+  #contact .ct-note p { margin: 0; font-size: 0.85rem; color: rgba(255,255,255,0.75); }
+  #contact .ct-dot { position: relative; width: 9px; height: 9px; border-radius: 50%; background: var(--live); }
+  #contact .ct-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--live); animation: ct-pulse 2.4s ease-out infinite; }
+  @keyframes ct-pulse { 0% { transform: scale(1); opacity: .5; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+
+  #contact .ct-label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: 700; }
+  #contact .ct-field {
+    display: block; width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid #000; border-radius: 4px;
+    background: #fff; color: #000; font-family: inherit; font-size: 1rem; font-weight: 500;
+  }
+  #contact textarea.ct-field { resize: none; line-height: 1.5; }
+  #contact .ct-field::placeholder { color: #5a6975; }
+  #contact .ct-field:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+  #contact .ct-submit {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    min-height: 52px; padding: 0 26px; border: 2px solid #000; border-radius: 4px; cursor: pointer;
+    background: #000; color: #fff; font-family: inherit; font-size: 1rem; font-weight: 700; transition: background .15s, color .15s;
+  }
+  #contact .ct-submit:hover:not(:disabled) { background: #fff; color: #000; }
+  #contact .ct-submit:disabled { opacity: .55; cursor: default; }
+  #contact .ct-again { background: none; border: 0; cursor: pointer; color: #000; font-family: inherit; font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; min-height: 44px; }
+  #contact .ct-error { margin: 0; text-align: center; font-size: 0.9rem; font-weight: 700; color: #a3001a; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #contact .ct-dot::after { animation: none; display: none; }
+  }
+`;
+
 export default function Contact() {
-  const [form, setForm] = useState(EMPTY_FORM);
+  const reduced = useReducedMotion();
+  const [form, setForm]     = useState(EMPTY_FORM);
   const [busy, setBusy]     = useState(false);
   const [status, setStatus] = useState<Status>('idle');
 
@@ -44,8 +99,7 @@ export default function Contact() {
 
   const successRef = useRef<HTMLDivElement>(null);
 
-  // Errors clear themselves; the confirmation stays until the visitor dismisses
-  // it, so it's never yanked away mid-read (it used to vanish after 5s).
+  // Errors clear themselves; the confirmation stays until the visitor dismisses it.
   useEffect(() => {
     if (status !== 'error') return;
     const t = setTimeout(() => setStatus('idle'), 8000);
@@ -78,187 +132,104 @@ export default function Contact() {
     }
   };
 
-  const lbl = 'font-body block mb-1.5 font-semibold uppercase tracking-widest text-[10px]';
+  const reveal = {
+    initial:     { opacity: 0, y: reduced ? 0 : 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport:    { once: true, margin: '-60px' },
+    transition:  { duration: reduced ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] as const },
+  };
 
   return (
-    <section id="contact" style={{ background: 'var(--bg-section)' }}>
-      <div className="divider" />
+    <section id="contact">
+      <style>{CONTACT_CSS}</style>
 
       <div className="max-w-6xl mx-auto px-6 lg:px-10 py-20 lg:py-28">
 
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="mb-14"
-        >
-          <p className="eyebrow mb-4">Let's Work Together</p>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
-            <div className="lg:col-span-6">
-              <h2
-                className="font-display font-bold leading-tight"
-                style={{ fontSize: 'clamp(2rem, 4.5vw, 3.2rem)', color: 'var(--ink)', letterSpacing: '-0.025em' }}
-              >
-                Have a project<br />
-                <em style={{ color: '#3ECF8E' }}>in mind?</em>
-              </h2>
-            </div>
-            <div className="lg:col-span-5 lg:col-start-8">
-              <p className="font-body text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                Based in Gaborone, working with clients globally.
-              </p>
-            </div>
-          </div>
+        <motion.div {...reveal} className="ct-head mb-12 lg:mb-14 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+          <h2 className="ct-h ct-h1 lg:col-span-8">Have a project in mind?</h2>
+          <p className="ct-lede lg:col-span-4">Based in Gaborone, working with clients globally.</p>
         </motion.div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          {/* Left — contact info */}
-          <motion.div
-            initial={{ opacity: 0, x: -14 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45 }}
-            className="card p-7 flex flex-col"
-          >
-            <h3 className="font-display font-bold text-lg mb-6" style={{ color: 'var(--ink)', letterSpacing: '-0.015em' }}>
-              Get in touch
-            </h3>
+          {/* Left: contact info */}
+          <motion.div {...reveal} className="ct-card flex flex-col">
+            <h3 className="ct-h ct-h3 mb-6">Get in touch</h3>
 
-            <div className="space-y-2.5 mb-7">
+            <div className="flex flex-col gap-3 mb-7">
               {METHODS.map(m => {
                 const MIcon = m.icon;
+                const external = m.href.startsWith('http');
                 return (
                   <a
-                    key={m.label}
-                    href={m.href}
-                    target={m.href.startsWith('http') ? '_blank' : undefined}
-                    rel={m.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                    className="flex items-start gap-3.5 p-4 rounded-sm group transition-colors"
-                    style={{
-                      background: 'var(--bg-field)',
-                      border: '1px solid var(--border)',
-                    }}
+                    key={m.label} href={m.href} className="ct-row"
+                    target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}
                   >
-                    <div
-                      className="w-8 h-8 rounded-sm flex items-center justify-center flex-shrink-0"
-                      style={{ background: m.isWA ? 'rgba(37,211,102,0.12)' : 'rgba(62,207,142,0.1)' }}
-                    >
-                      <MIcon className="w-3.5 h-3.5" style={{ color: m.isWA ? '#25D366' : '#3ECF8E' }} />
-                    </div>
-                    <div>
-                      <p className="font-body font-semibold text-xs mb-0.5" style={{ color: 'var(--ink)' }}>{m.label}</p>
-                      <p className="font-body text-sm mb-0.5" style={{ color: 'var(--ink-mid)' }}>{m.value}</p>
-                      <p className="font-body text-xs" style={{ color: 'var(--ink-muted)' }}>{m.note}</p>
-                    </div>
+                    <span className="ct-tile"><MIcon className="w-4 h-4" /></span>
+                    <span>
+                      <p className="ct-row-label">{m.label}</p>
+                      <p className="ct-row-value">{m.value}</p>
+                      <p className="ct-row-note">{m.note}</p>
+                    </span>
                   </a>
                 );
               })}
 
-              {/* Location — informational only, so no link wrapper/hover state */}
-              <div
-                className="flex items-start gap-3.5 p-4 rounded-sm"
-                style={{ background: 'var(--bg-field)', border: '1px solid var(--border)' }}
-              >
-                <div
-                  className="w-8 h-8 rounded-sm flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'rgba(62,207,142,0.1)' }}
-                >
-                  <LOCATION.icon className="w-3.5 h-3.5" style={{ color: '#3ECF8E' }} />
-                </div>
-                <div>
-                  <p className="font-body font-semibold text-xs mb-0.5" style={{ color: 'var(--ink)' }}>{LOCATION.label}</p>
-                  <p className="font-body text-sm mb-0.5" style={{ color: 'var(--ink-mid)' }}>{LOCATION.value}</p>
-                  <p className="font-body text-xs" style={{ color: 'var(--ink-muted)' }}>{LOCATION.note}</p>
-                </div>
+              <div className="ct-row">
+                <span className="ct-tile"><LOCATION.icon className="w-4 h-4" aria-hidden /></span>
+                <span>
+                  <p className="ct-row-label">{LOCATION.label}</p>
+                  <p className="ct-row-value">{LOCATION.value}</p>
+                  <p className="ct-row-note">{LOCATION.note}</p>
+                </span>
               </div>
             </div>
 
-            {/* Response note */}
-            <div
-              className="mt-auto p-4 rounded-sm"
-              style={{ background: 'rgba(62,207,142,0.08)', border: '1px solid rgba(62,207,142,0.2)' }}
-            >
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="w-1.5 h-1.5 rounded-full dot-pulse" style={{ background: '#3ECF8E' }} />
-                <span className="font-body font-semibold text-xs" style={{ color: '#1a7a52' }}>24-hour response</span>
-              </div>
-              <p className="font-body text-xs" style={{ color: '#1a7a52' }}>
-                All project inquiries answered within one business day.
-              </p>
+            <div className="ct-note mt-auto">
+              <b><span className="ct-dot" aria-hidden />24-hour response</b>
+              <p>All project inquiries answered within one business day.</p>
             </div>
           </motion.div>
 
-          {/* Right — form */}
-          <motion.div
-            initial={{ opacity: 0, x: 14 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45 }}
-            className="card p-7"
-          >
+          {/* Right: form */}
+          <motion.div {...reveal} className="ct-card">
             {status === 'success' ? (
               <motion.div
-                ref={successRef}
-                tabIndex={-1}
-                role="status"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
+                ref={successRef} tabIndex={-1} role="status"
+                initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
                 className="h-full flex flex-col items-center justify-center text-center py-12 outline-none"
               >
-                <div className="w-11 h-11 rounded-sm flex items-center justify-center mb-5" style={{ background: 'rgba(62,207,142,0.1)' }}>
-                  <Send className="w-5 h-5" style={{ color: '#3ECF8E' }} />
-                </div>
-                <h3 className="font-display font-bold text-xl mb-2" style={{ color: 'var(--ink)' }}>Message sent</h3>
-                <p className="font-body text-sm mb-6" style={{ color: 'var(--ink-muted)' }}>
-                  I'll get back to you within 24 hours.
-                </p>
-                <button
-                  onClick={() => setStatus('idle')}
-                  className="font-body text-sm font-medium underline underline-offset-4"
-                  style={{ color: '#1a7a52', background: 'none', border: 'none', cursor: 'pointer' }}
-                >
-                  Send another message
-                </button>
+                <span className="ct-tile mb-5" style={{ width: 48, height: 48 }}><Send className="w-5 h-5" aria-hidden /></span>
+                <h3 className="ct-h ct-h3 mb-3">Message sent</h3>
+                <p style={{ margin: '0 0 16px', fontSize: '1rem', fontWeight: 500 }}>I&rsquo;ll get back to you within 24 hours.</p>
+                <button onClick={() => setStatus('idle')} className="ct-again">Send another message</button>
               </motion.div>
             ) : (
               <>
-                <div className="flex items-center gap-3 mb-7">
-                  <div className="w-8 h-8 rounded-sm flex items-center justify-center" style={{ background: '#3ECF8E' }}>
-                    <Send className="w-3.5 h-3.5" style={{ color: '#0a0f0d' }} />
-                  </div>
-                  <div>
-                    <h3 className="font-display font-bold text-lg" style={{ color: 'var(--ink)', letterSpacing: '-0.015em' }}>Project Inquiry</h3>
-                    <p className="font-body text-xs" style={{ color: 'var(--ink-muted)' }}>Tell me about your project</p>
-                  </div>
-                </div>
+                <h3 className="ct-h ct-h3" style={{ marginBottom: 4 }}>Project inquiry</h3>
+                <p style={{ margin: '0 0 24px', fontSize: '0.95rem', fontWeight: 500, color: '#33424f' }}>Tell me about your project.</p>
 
-                <form onSubmit={onSubmit} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
+                <form onSubmit={onSubmit} className="flex flex-col gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="name" className={lbl} style={{ color: 'var(--ink-muted)' }}>Name *</label>
-                      <input id="name" type="text" required value={form.name} onChange={onChange}
-                        className="field" placeholder="John Doe" />
+                      <label htmlFor="name" className="ct-label">Name *</label>
+                      <input id="name" type="text" required value={form.name} onChange={onChange} className="ct-field" placeholder="John Doe" autoComplete="name" />
                     </div>
                     <div>
-                      <label htmlFor="email" className={lbl} style={{ color: 'var(--ink-muted)' }}>Email *</label>
-                      <input id="email" type="email" required value={form.email} onChange={onChange}
-                        className="field" placeholder="john@example.com" />
+                      <label htmlFor="email" className="ct-label">Email *</label>
+                      <input id="email" type="email" required value={form.email} onChange={onChange} className="ct-field" placeholder="john@example.com" autoComplete="email" />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="company" className={lbl} style={{ color: 'var(--ink-muted)' }}>Company</label>
-                      <input id="company" type="text" value={form.company} onChange={onChange}
-                        className="field" placeholder="Optional" />
+                      <label htmlFor="company" className="ct-label">Company</label>
+                      <input id="company" type="text" value={form.company} onChange={onChange} className="ct-field" placeholder="Optional" autoComplete="organization" />
                     </div>
                     <div>
-                      <label htmlFor="projectType" className={lbl} style={{ color: 'var(--ink-muted)' }}>Project Type *</label>
-                      <select id="projectType" required value={form.projectType} onChange={onChange} className="field">
+                      <label htmlFor="projectType" className="ct-label">Project type *</label>
+                      <select id="projectType" required value={form.projectType} onChange={onChange} className="ct-field">
                         <option value="">Select type</option>
                         {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
@@ -266,20 +237,16 @@ export default function Contact() {
                   </div>
 
                   <div>
-                    <label htmlFor="message" className={lbl} style={{ color: 'var(--ink-muted)' }}>Project Details *</label>
+                    <label htmlFor="message" className="ct-label">Project details *</label>
                     <textarea
-                      id="message" rows={5} required value={form.message} onChange={onChange}
-                      className="field resize-none"
+                      id="message" rows={5} required value={form.message} onChange={onChange} className="ct-field"
                       placeholder="Describe your project, timeline, and any specific requirements..."
                     />
                   </div>
 
-                  <button
-                    type="submit" disabled={busy} aria-busy={busy}
-                    className="btn btn-dark w-full py-3 text-sm disabled:opacity-50"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    {busy ? 'Sending...' : 'Send Message'}
+                  <button type="submit" disabled={busy} aria-busy={busy} className="ct-submit">
+                    <Send className="w-4 h-4" aria-hidden />
+                    {busy ? 'Sending...' : 'Send message'}
                   </button>
 
                   {/* Honeypot: off-screen, skipped by keyboard and screen readers */}
@@ -289,8 +256,7 @@ export default function Contact() {
                   </div>
 
                   {status === 'error' && (
-                    <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert"
-                      className="font-body text-xs text-center" style={{ color: '#c81d2b' }}>
+                    <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert" className="ct-error">
                       Message not sent. Try again, or email me directly at {EMAIL}.
                     </motion.p>
                   )}
@@ -301,7 +267,6 @@ export default function Contact() {
         </div>
 
       </div>
-      <div className="divider" />
     </section>
   );
 }

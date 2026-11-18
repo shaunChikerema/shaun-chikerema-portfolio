@@ -14,29 +14,63 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
+// Black disc, white edge, black outer ring: readable on sky blue, white and the black band alike.
+const WA_CSS = `
+  .wa-btn {
+    background: #000; color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 2px #000;
+    cursor: pointer; text-decoration: none; transition: background .15s, color .15s;
+  }
+  .wa-btn:hover { background: #fff; color: #000; border-color: #000; }
+  .wa-btn:focus-visible { outline: 3px solid #75AADB; outline-offset: 5px; }
+  .wa-tip {
+    position: relative; white-space: nowrap; pointer-events: none;
+    background: #fff; color: #000; border: 2px solid #000; border-radius: 4px; padding: 6px 12px;
+    font-family: 'Archivo', var(--ff-body), system-ui, sans-serif; font-size: 0.85rem; font-weight: 700;
+  }
+`;
+
 export default function WhatsAppFloat() {
   const [hovered, setHovered] = useState(false);
-  // Hidden until the hero CTAs scroll out of view. Starts false so the button
-  // never flashes on top of them during load.
+  // Hidden while the hero CTAs are on screen. Starts false so the button never flashes over them.
   const [visible, setVisible] = useState(false);
   const [pulseDone, setPulseDone] = useState(false);
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    const target = document.getElementById(HERO_CTA_ID);
+    let cancelled = false;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    // No hero on this page (or the id changed): just show the button.
-    if (!target || typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
+    // Re-reads the element and its position every time, so it can't go stale
+    // if the hero mounts after this component or re-renders.
+    const measure = () => {
+      const el = document.getElementById(HERO_CTA_ID);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      setVisible(!(r.bottom > 0 && r.top < window.innerHeight));
+      return true;
+    };
 
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(!entry.isIntersecting),
-      { threshold: 0 },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
+    const find = () => {
+      if (cancelled) return;
+      if (measure()) {
+        window.addEventListener('scroll', measure, { passive: true });
+        window.addEventListener('resize', measure);
+        return;
+      }
+      // The hero may mount a moment later (lazy import, hydration). Retry briefly,
+      // then assume this page has no hero and show the button.
+      if (++tries > 15) { setVisible(true); return; }
+      timer = setTimeout(find, 200);
+    };
+    find();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
   }, []);
 
   // Don't leave a tooltip stranded if the button hides while hovered.
@@ -46,51 +80,25 @@ export default function WhatsAppFloat() {
 
   return (
     <div
-      // Smaller offset on mobile so it hugs the corner instead of sitting mid-screen.
       // z-40: above page content, below the mobile nav drawer (z-[60]/z-[70] in Header.tsx).
-      className="fixed z-40 flex items-center gap-2.5 bottom-4 right-4 sm:bottom-7 sm:right-7"
+      className="fixed z-40 flex items-center gap-3 bottom-4 right-4 sm:bottom-7 sm:right-7"
       style={{ pointerEvents: visible ? 'auto' : 'none' }}
     >
-      {/* Tooltip */}
+      <style>{WA_CSS}</style>
+
       <AnimatePresence>
         {hovered && visible && (
           <motion.div
-            initial={{ opacity: 0, x: 8, scale: 0.95 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 8, scale: 0.95 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-              background: 'var(--ink)',
-              color: 'var(--bg-page)',
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              fontFamily: "'DM Sans', sans-serif",
-              padding: '7px 12px',
-              borderRadius: 8,
-              whiteSpace: 'nowrap',
-              pointerEvents: 'none',
-              letterSpacing: '0.01em',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
-              position: 'relative',
-            }}
+            className="wa-tip"
+            initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }}
+            transition={{ duration: reduced ? 0 : 0.15, ease: [0.22, 1, 0.36, 1] }}
           >
             Chat on WhatsApp
-            <div style={{
-              position: 'absolute',
-              right: -5,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: 0,
-              height: 0,
-              borderTop: '5px solid transparent',
-              borderBottom: '5px solid transparent',
-              borderLeft: '5px solid var(--ink)',
-            }} />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Button — 48px on mobile, 56px from sm up */}
+      {/* 48px on mobile, 56px from sm up */}
       <motion.a
         href={WA_HREF}
         target="_blank"
@@ -105,27 +113,19 @@ export default function WhatsAppFloat() {
         initial={{ scale: 0.8, opacity: 0 }}
         animate={visible ? { scale: 1, opacity: 1 } : { scale: 0.8, opacity: 0 }}
         transition={{ duration: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
-        whileHover={visible && !reduced ? { scale: 1.08 } : undefined}
+        whileHover={visible && !reduced ? { scale: 1.06 } : undefined}
         whileTap={visible ? { scale: 0.95 } : undefined}
-        className="relative flex items-center justify-center flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full"
-        style={{
-          background: '#25D366',
-          color: '#ffffff', // icon uses currentColor
-          boxShadow: '0 4px 20px rgba(37,211,102,0.45)',
-          cursor: 'pointer',
-          textDecoration: 'none',
-        }}
+        className="wa-btn relative flex items-center justify-center flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full"
       >
-        {/* Attention pulse: 3 cycles the first time the button appears, then stops
-            for good. An endless pulse becomes noise. Skipped for reduced motion. */}
+        {/* Attention pulse: 3 cycles the first time the button appears, then never again. */}
         {!reduced && visible && !pulseDone && (
           <motion.div
             aria-hidden
             className="absolute inset-0 rounded-full"
-            animate={{ scale: [1, 1.5], opacity: [0.4, 0] }}
+            animate={{ scale: [1, 1.5], opacity: [0.35, 0] }}
             transition={{ duration: 2, repeat: 2, ease: 'easeOut' }}
             onAnimationComplete={() => setPulseDone(true)}
-            style={{ background: '#25D366', pointerEvents: 'none' }}
+            style={{ background: '#000', pointerEvents: 'none' }}
           />
         )}
         <span className="relative flex">
