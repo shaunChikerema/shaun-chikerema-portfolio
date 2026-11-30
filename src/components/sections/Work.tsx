@@ -456,12 +456,12 @@ const WORK_CSS = `
   /* Featured card: text + phone stage */
   #work .wk-feature { display: grid; grid-template-columns: minmax(0,1fr); }
   #work .wk-body { padding: 28px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
-  #work .wk-stage-wrap { position: relative; min-height: 430px; border-top: 2px solid #000; }
+  #work .wk-stage-wrap { position: relative; min-height: 490px; border-top: 2px solid #000; }
   @media (min-width: 1024px) {
     #work .wk-feature { grid-template-columns: minmax(0,1fr) 400px; }
     #work .wk-feature.flip { grid-template-columns: 400px minmax(0,1fr); }
     #work .wk-body { padding: 40px 44px; }
-    #work .wk-stage-wrap { border-top: 0; border-left: 2px solid #000; min-height: 450px; }
+    #work .wk-stage-wrap { border-top: 0; border-left: 2px solid #000; min-height: 490px; }
     #work .wk-feature.flip .wk-stage-wrap { order: -1; border-left: 0; border-right: 2px solid #000; }
   }
 
@@ -499,19 +499,19 @@ const WORK_CSS = `
   /* Phone stage (featured) */
   #work .wk-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px 20px 14px; }
   #work .wk-open { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; cursor: pointer; }
-  #work .wk-open:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
+  #work .wk-open:focus-visible { outline: 3px solid #000; outline-offset: -8px; box-shadow: inset 0 0 0 5px #fff; }
   #work .wk-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .25s; pointer-events: none; background: rgba(0,0,0,0.3); }
   #work .wk-hint span { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 4px; color: #fff; font-size: 0.85rem; font-weight: 700; background: #000; border: 2px solid #fff; }
   @media (hover: hover) { #work .wk-open:hover .wk-hint { opacity: 1; } }
   #work .wk-count { position: absolute; top: 14px; right: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; color: #fff; background: #000; pointer-events: none; }
-  #work .wk-dots { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 6px 14px 0; border-radius: 4px; background: rgba(0,0,0,0.6); }
+  #work .wk-dots { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 4px 14px 0; border-radius: 4px; background: #000; border: 2px solid #fff; }
   #work .wk-cap { margin: 4px 0 6px; font-size: 0.75rem; font-weight: 700; color: #fff; text-align: center; max-width: 220px; }
   #work .wk-dot-btn { display: flex; align-items: center; padding: 8px 3px; background: none; border: 0; cursor: pointer; }
   #work .wk-dot-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; border-radius: 4px; }
 
   /* Compact cards */
   #work .wk-thumb { position: relative; display: block; width: 100%; height: 220px; overflow: hidden; border: 0; cursor: pointer; }
-  #work .wk-thumb:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
+  #work .wk-thumb:focus-visible { outline: 3px solid #000; outline-offset: -8px; box-shadow: inset 0 0 0 5px #fff; }
   #work .wk-thumb-phone { position: absolute; left: 50%; top: 28px; width: 132px; aspect-ratio: 9 / 16; transform: translateX(-50%); border-radius: 22px; background: #000; padding: 9px 4px 4px; box-shadow: 0 24px 44px rgba(0,0,0,0.35); transition: transform .3s; }
   @media (hover: hover) { #work .wk-thumb:hover .wk-thumb-phone { transform: translateX(-50%) translateY(-6px); } }
   #work .wk-thumb-phone img { display: block; width: 100%; height: 100%; border-radius: 16px; object-fit: cover; object-position: top center; }
@@ -633,7 +633,7 @@ function Actions({ p, onDemo }: { p: Project; onDemo: (p: Project) => void }) {
     return (
       <>
         {p.videoUrl && <button type="button" className="wk-primary wk-focus" onClick={() => onDemo(p)}>{demoLabel}</button>}
-        <a href={p.url} download rel="noopener noreferrer" className="wk-ghost wk-focus">
+        <a href={p.url} rel="noopener noreferrer" className="wk-ghost wk-focus">
           <Download size={14} aria-hidden /> Download APK (Android)
         </a>
       </>
@@ -679,7 +679,7 @@ export default function Work() {
           <motion.div {...reveal} className="wk-head mb-12 lg:mb-14 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
             <h2 className="wk-h wk-h1 lg:col-span-8">Products I&rsquo;ve shipped.</h2>
             <p className="wk-lede lg:col-span-4">
-              Three product builds first, then client sites and an Android app. Every link below goes to something running now.
+              Three product builds first, then client sites and an Android app. Every project below is live or ready to download.
             </p>
           </motion.div>
 

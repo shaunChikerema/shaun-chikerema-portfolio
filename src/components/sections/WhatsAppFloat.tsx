@@ -5,6 +5,8 @@ import { WA_HREF } from '@/lib/site-config';
 
 // Must match the id on the CTA row in Hero.tsx.
 const HERO_CTA_ID = 'hero-cta';
+// The contact section has its own WhatsApp row, and on mobile the button would sit over the form.
+const CONTACT_ID = 'contact';
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -31,7 +33,7 @@ const WA_CSS = `
 
 export default function WhatsAppFloat() {
   const [hovered, setHovered] = useState(false);
-  // Hidden while the hero CTAs are on screen. Starts false so the button never flashes over them.
+  // Hidden while the hero CTAs or the contact section are on screen. Starts false so the button never flashes over them.
   const [visible, setVisible] = useState(false);
   const [pulseDone, setPulseDone] = useState(false);
   const reduced = useReducedMotion();
@@ -41,13 +43,17 @@ export default function WhatsAppFloat() {
     let tries = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    // Re-reads the element and its position every time, so it can't go stale
+    // Re-reads the elements and their positions every time, so it can't go stale
     // if the hero mounts after this component or re-renders.
     const measure = () => {
       const el = document.getElementById(HERO_CTA_ID);
       if (!el) return false;
-      const r = el.getBoundingClientRect();
-      setVisible(!(r.bottom > 0 && r.top < window.innerHeight));
+      const onScreen = (node: Element | null) => {
+        if (!node) return false;
+        const r = node.getBoundingClientRect();
+        return r.bottom > 0 && r.top < window.innerHeight;
+      };
+      setVisible(!(onScreen(el) || onScreen(document.getElementById(CONTACT_ID))));
       return true;
     };
 

@@ -26,10 +26,11 @@ const FOOTER_CSS = `
   #site-footer ::selection { background: #fff; color: #000; }
   #site-footer a:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; border-radius: 4px; }
 
+  /* The name measures about 5.7em in this face, so 16.5vw keeps it inside the viewport at every width. */
   #site-footer .ft-mark {
     position: absolute; left: 50%; bottom: -0.12em; transform: translateX(-50%);
     font-weight: 800; font-variation-settings: 'wdth' 62; letter-spacing: -0.01em; line-height: 0.85;
-    font-size: clamp(5rem, 22vw, 17rem); color: rgba(255,255,255,0.07);
+    font-size: clamp(3.5rem, 16.5vw, 17rem); color: rgba(255,255,255,0.07);
     white-space: nowrap; pointer-events: none; user-select: none;
   }
 

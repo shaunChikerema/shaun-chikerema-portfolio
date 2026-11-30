@@ -1,6 +1,6 @@
 'use client';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Cpu, Layers, Server, Smartphone, ArrowUpRight } from 'lucide-react';
+import { Cpu, Layers, Server, Smartphone, ArrowRight } from 'lucide-react';
 
 // Every tool and project below comes from the stacks in Work.tsx.
 // If a tool isn't in a project's stack there, it doesn't belong here.
@@ -9,7 +9,7 @@ const SKILLS = [
   {
     icon: Layers,
     title: 'Full-stack web apps',
-    body: 'Marketplaces, SaaS and client sites, owned end to end: schema, auth, UI and deployment.',
+    body: 'Marketplaces and SaaS owned end to end: schema, auth, UI and deployment. Plus client sites, designed and launched.',
     tech: ['Next.js 15', 'TypeScript', 'PostgreSQL', 'Supabase', 'Tailwind CSS'],
     proof: [
       { name: 'Keyat',                     slug: 'keyat' },
@@ -42,8 +42,8 @@ const SKILLS = [
 
 const APPROACHES = [
   { title: 'Ship real things',   body: 'Every project I touch goes live. No abandoned demos, no endless iterations in dev.' },
-  { title: 'Production mindset', body: 'Security, monitoring, and performance are part of the build, not afterthoughts.' },
-  { title: 'Self-directed',      body: 'Self-taught and quick to pick up new tools. I learn by building and shipping.' },
+  { title: 'Production mindset', body: 'Authentication, role-based access and audit logging are part of the build, not afterthoughts.' },
+  { title: 'Self-directed',      body: 'Quick to pick up new tools, and I learn by building and shipping.' },
 ];
 
 // Same palette as Hero, Header, Work and Contact: Botswana flag sky blue, black, white.
@@ -83,7 +83,7 @@ const SKILLS_CSS = `
   }
   #skills .sk-proof a svg { transition: transform .15s; }
   #skills .sk-proof a:hover { text-decoration-color: #000; }
-  #skills .sk-proof a:hover svg { transform: translate(2px,-2px); }
+  #skills .sk-proof a:hover svg { transform: translateX(2px); }
 
   #skills .sk-foot { margin: 0 0 56px; padding-top: 16px; font-size: 0.9rem; font-weight: 600; color: #1d2933; }
 
@@ -147,7 +147,7 @@ export default function Skills() {
                     <li key={p.slug}>
                       <a href={`/projects/${p.slug}`}>
                         {p.name}
-                        <ArrowUpRight size={14} aria-hidden />
+                        <ArrowRight size={14} aria-hidden />
                       </a>
                     </li>
                   ))}

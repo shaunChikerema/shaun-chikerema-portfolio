@@ -99,13 +99,6 @@ export default function Contact() {
 
   const successRef = useRef<HTMLDivElement>(null);
 
-  // Errors clear themselves; the confirmation stays until the visitor dismisses it.
-  useEffect(() => {
-    if (status !== 'error') return;
-    const t = setTimeout(() => setStatus('idle'), 8000);
-    return () => clearTimeout(t);
-  }, [status]);
-
   // Move focus to the confirmation so keyboard and screen-reader users know it sent.
   useEffect(() => {
     if (status === 'success') successRef.current?.focus();
@@ -155,7 +148,7 @@ export default function Contact() {
 
           {/* Left: contact info */}
           <motion.div {...reveal} className="ct-card flex flex-col">
-            <h3 className="ct-h ct-h3 mb-6">Get in touch</h3>
+            <h3 className="ct-h ct-h3" style={{ marginBottom: 24 }}>Get in touch</h3>
 
             <div className="flex flex-col gap-3 mb-7">
               {METHODS.map(m => {
@@ -167,22 +160,22 @@ export default function Contact() {
                     target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}
                   >
                     <span className="ct-tile"><MIcon className="w-4 h-4" /></span>
-                    <span>
+                    <div>
                       <p className="ct-row-label">{m.label}</p>
                       <p className="ct-row-value">{m.value}</p>
                       <p className="ct-row-note">{m.note}</p>
-                    </span>
+                    </div>
                   </a>
                 );
               })}
 
               <div className="ct-row">
                 <span className="ct-tile"><LOCATION.icon className="w-4 h-4" aria-hidden /></span>
-                <span>
+                <div>
                   <p className="ct-row-label">{LOCATION.label}</p>
                   <p className="ct-row-value">{LOCATION.value}</p>
                   <p className="ct-row-note">{LOCATION.note}</p>
-                </span>
+                </div>
               </div>
             </div>
 
@@ -193,15 +186,15 @@ export default function Contact() {
           </motion.div>
 
           {/* Right: form */}
-          <motion.div {...reveal} className="ct-card">
+          <motion.div {...reveal} className="ct-card flex flex-col">
             {status === 'success' ? (
               <motion.div
                 ref={successRef} tabIndex={-1} role="status"
                 initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-                className="h-full flex flex-col items-center justify-center text-center py-12 outline-none"
+                className="flex-1 flex flex-col items-center justify-center text-center py-12 outline-none"
               >
                 <span className="ct-tile mb-5" style={{ width: 48, height: 48 }}><Send className="w-5 h-5" aria-hidden /></span>
-                <h3 className="ct-h ct-h3 mb-3">Message sent</h3>
+                <h3 className="ct-h ct-h3" style={{ marginBottom: 12 }}>Message sent</h3>
                 <p style={{ margin: '0 0 16px', fontSize: '1rem', fontWeight: 500 }}>I&rsquo;ll get back to you within 24 hours.</p>
                 <button onClick={() => setStatus('idle')} className="ct-again">Send another message</button>
               </motion.div>
@@ -257,7 +250,7 @@ export default function Contact() {
 
                   {status === 'error' && (
                     <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert" className="ct-error">
-                      Message not sent. Try again, or email me directly at {EMAIL}.
+                      Message not sent. Try again, or email me directly at <a href={MAILTO_HREF} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>{EMAIL}</a>.
                     </motion.p>
                   )}
                 </form>

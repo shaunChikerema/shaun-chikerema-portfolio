@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, Download } from 'lucide-react';
 import { scrollToId } from '@/lib/scroll';
@@ -13,6 +13,10 @@ const NAV = [
 
 // Module-level so the scroll handler's identity is stable.
 const IDS = NAV.map(n => n.href.replace('#', ''));
+
+// The file must exist at public/shaun-chikerema-resume.pdf.
+const CV_HREF = '/shaun-chikerema-resume.pdf';
+const CV_FILENAME = 'Shaun_Chikerema_Resume.pdf';
 
 // Same palette as Hero.tsx and Skills.tsx: Botswana flag blue, black and white.
 // Keyboard focus lives in CSS (:focus-visible), so no onFocus/onBlur handlers are needed.
@@ -35,7 +39,7 @@ const HEADER_CSS = `
 
   .hd-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-    background: #000; color: #fff; border: 2px solid #000; border-radius: 4px;
+    background: #000; color: #fff; border: 2px solid #000; border-radius: 4px; text-decoration: none;
     font-weight: 700; font-size: 0.9rem; min-height: 44px; padding: 0 18px;
     transition: background .15s, color .15s;
   }
@@ -52,6 +56,10 @@ export default function Header() {
   const [open,       setOpen]       = useState(false);
   const [active,     setActive]     = useState('home');
   const [navigating, setNavigating] = useState(false);
+
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const drawerRef  = useRef<HTMLDivElement>(null);
+  const closeRef   = useRef<HTMLButtonElement>(null);
 
   const onScroll = useCallback(() => {
     if (navigating) return;
@@ -75,23 +83,41 @@ export default function Header() {
     return () => { document.body.style.overflow = ''; };
   }, [open]);
 
+  // Drawer: Escape closes it, Tab stays inside it, focus moves in on open
+  // and returns to the menu button on close.
+  useEffect(() => {
+    if (!open) return;
+    const btn = menuBtnRef.current;
+    closeRef.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); return; }
+      if (e.key !== 'Tab' || !drawerRef.current) return;
+      const f = drawerRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      btn?.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   const navigate = (href: string) => {
     const id = href.replace('#', '');
     setNavigating(true);
     setActive(id);
     setOpen(false);
-    history.pushState(null, '', href);
+    if (window.location.hash !== href) history.pushState(null, '', href);
     setTimeout(() => {
       scrollToId(id);
       setTimeout(() => setNavigating(false), 900);
     }, 60);
-  };
-
-  const downloadCV = () => {
-    const a = document.createElement('a');
-    a.href = '/shaun-chikerema-resume.pdf';
-    a.download = 'Shaun_Chikerema_Resume.pdf';
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
   };
 
   return (
@@ -133,17 +159,18 @@ export default function Header() {
 
           {/* Desktop CTA */}
           <div className="hidden md:flex items-center">
-            <button onClick={downloadCV} className="hd-btn">
+            <a href={CV_HREF} download={CV_FILENAME} className="hd-btn">
               <Download size={16} aria-hidden /> Resume
-            </button>
+            </a>
           </div>
 
           {/* Mobile controls */}
           <div className="flex md:hidden items-center gap-2">
-            <button onClick={downloadCV} className="hd-btn" style={{ padding: '0 14px' }}>
+            <a href={CV_HREF} download={CV_FILENAME} className="hd-btn" style={{ padding: '0 14px' }}>
               <Download size={15} aria-hidden /> Resume
-            </button>
+            </a>
             <button
+              ref={menuBtnRef}
               onClick={() => setOpen(v => !v)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open}
               className="flex items-center justify-center" style={{ width: 44, height: 44, color: '#000' }}
             >
@@ -163,6 +190,7 @@ export default function Header() {
               onClick={() => setOpen(false)}
             />
             <motion.div
+              ref={drawerRef} role="dialog" aria-modal="true" aria-label="Menu"
               initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               className="md:hidden fixed top-0 right-0 h-full w-72 z-[70] flex flex-col"
@@ -170,7 +198,7 @@ export default function Header() {
             >
               <div className="flex items-center justify-between px-5 h-[68px]" style={{ borderBottom: '2px solid #000' }}>
                 <span className="hd-name">Menu</span>
-                <button onClick={() => setOpen(false)} aria-label="Close menu" className="flex items-center justify-center" style={{ width: 44, height: 44 }}>
+                <button ref={closeRef} onClick={() => setOpen(false)} aria-label="Close menu" className="flex items-center justify-center" style={{ width: 44, height: 44 }}>
                   <X size={22} />
                 </button>
               </div>
@@ -186,9 +214,9 @@ export default function Header() {
                 ))}
               </nav>
               <div className="p-4 flex flex-col gap-3" style={{ borderTop: '2px solid #000' }}>
-                <button onClick={downloadCV} className="hd-btn w-full">
+                <a href={CV_HREF} download={CV_FILENAME} className="hd-btn w-full">
                   <Download size={16} aria-hidden /> Download resume
-                </button>
+                </a>
                 <p style={{ margin: 0, textAlign: 'center', fontSize: '0.85rem', color: '#33424f' }}>
                   Available for remote work
                 </p>
