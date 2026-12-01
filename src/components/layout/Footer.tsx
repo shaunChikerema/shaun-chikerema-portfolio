@@ -11,7 +11,9 @@ const LINKS = [
 const SOCIALS = [
   { icon: Github,   href: 'https://github.com/shaunChikerema',      label: 'GitHub' },
   { icon: Linkedin, href: 'https://linkedin.com/in/shaunchikerema', label: 'LinkedIn' },
-  { icon: Mail,     href: MAILTO_HREF,                              label: 'Email' },
+  // Goes to the contact section, not mailto: on a computer with no mail app a mailto: click does nothing.
+  // The Contact section has the form and a Copy button, and the address below is plain text people can select.
+  { icon: Mail,     href: '#contact',                               label: 'Email me' },
 ];
 
 // Same palette as the other sections. The footer is the flag's black band:
@@ -106,12 +108,18 @@ export default function Footer() {
           <div className="flex gap-2">
             {SOCIALS.map(({ icon: Icon, href, label }) => {
               const external = href.startsWith('http');
+              const internal = href.startsWith('#');
               return (
                 <a
                   key={href}
                   href={href}
                   target={external ? '_blank' : undefined}
                   rel={external ? 'noopener noreferrer' : undefined}
+                  onClick={internal ? e => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    scroll(href);
+                  } : undefined}
                   aria-label={label}
                   className="ft-icon"
                 >

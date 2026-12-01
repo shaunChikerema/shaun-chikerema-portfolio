@@ -27,7 +27,8 @@ type Project = {
   isApp?: boolean;
   featured?: boolean;
   flow?: string[];     // optional pipeline steps (a real sequence)
-  detail?: string;     // one line of technical depth, shown under the flow
+  role?: string;       // what you did on this project, e.g. 'Solo build: design, frontend, backend, deployment'
+  detail?: string;     // one line of technical depth, shown under the summary (and under the flow, if there is one)
   result?: string;     // optional outcome line
   stack: string[];
   screenshots: Screenshot[];
@@ -49,6 +50,7 @@ const PROJECTS: Project[] = [
     videoUrl: '/videos/keyat-demo.mp4',
     accent: '#3ECF8E', bgFrom: '#e8f5ee', bgTo: '#c9ecd9',
     previewImage: '/screenshots/keyat/mobile/keyat-m-1.png', previewPosition: '50% 40%',
+    detail: 'Separate dashboards for tenants, landlords and agents, backed by PostgreSQL on Supabase.',
     featured: true,
     stack: ['Next.js 15', 'TypeScript', 'PostgreSQL', 'Supabase', 'Tailwind CSS'],
     screenshots: m('/screenshots/keyat/mobile/keyat-m', [
@@ -432,7 +434,6 @@ const WORK_CSS = `
     --sky: #75AADB; --live: #3ECF8E;
     background: #fff; color: #000;
     font-family: 'Archivo', var(--ff-body), system-ui, sans-serif;
-    border-top: 2px solid #000;
   }
   #work ::selection { background: #000; color: #fff; }
   #work .wk-focus:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
@@ -456,7 +457,8 @@ const WORK_CSS = `
   /* Featured card: text + phone stage */
   #work .wk-feature { display: grid; grid-template-columns: minmax(0,1fr); }
   #work .wk-body { padding: 28px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
-  #work .wk-stage-wrap { position: relative; min-height: 490px; border-top: 2px solid #000; }
+  #work .wk-stage-wrap { position: relative; min-height: 400px; border-top: 2px solid #000; }
+  @media (min-width: 640px) { #work .wk-stage-wrap { min-height: 480px; } }
   @media (min-width: 1024px) {
     #work .wk-feature { grid-template-columns: minmax(0,1fr) 400px; }
     #work .wk-feature.flip { grid-template-columns: 400px minmax(0,1fr); }
@@ -466,6 +468,7 @@ const WORK_CSS = `
   }
 
   #work .wk-type { margin: 0; font-size: 0.95rem; font-weight: 700; }
+  #work .wk-num { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 26px; padding: 0 8px; border: 2px solid #000; border-radius: 4px; background: var(--sky); font-size: 0.8rem; font-weight: 800; line-height: 1; }
   #work .wk-pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #000; color: #fff; }
   #work .wk-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
 
@@ -691,25 +694,29 @@ export default function Work() {
                   <div className="wk-body">
                     <div>
                       <div className="flex items-center gap-3 flex-wrap mb-4">
+                        <span className="wk-num" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
                         <p className="wk-type">{p.type}</p>
                         <LiveBadge p={p} />
                       </div>
-                      <h3 className="wk-h wk-h3" style={{ marginBottom: 14 }}>{p.title}</h3>
+                      <h3 className="wk-h wk-h3" style={{ marginBottom: p.role ? 8 : 14 }}>{p.title}</h3>
+                      {p.role && <p className="wk-meta" style={{ margin: '0 0 14px', color: '#000' }}>{p.role}</p>}
                       <p className="wk-copy" style={{ margin: '0 0 20px', maxWidth: '52ch' }}>{p.summary}</p>
 
                       {p.result && <p className="wk-meta" style={{ margin: '0 0 20px', color: '#000' }}>{p.result}</p>}
 
-                      {p.flow && (
+                      {(p.flow || p.detail) && (
                         <div style={{ margin: '0 0 20px' }}>
-                          <ol className="wk-flow" aria-label="Pipeline steps">
-                            {p.flow.map((step, k) => (
-                              <li key={step}>
-                                {step}
-                                {k < p.flow!.length - 1 && <ArrowRight size={13} aria-hidden />}
-                              </li>
-                            ))}
-                          </ol>
-                          {p.detail && <p className="wk-meta" style={{ margin: '10px 0 0', maxWidth: '52ch', fontWeight: 500, lineHeight: 1.6 }}>{p.detail}</p>}
+                          {p.flow && (
+                            <ol className="wk-flow" aria-label="Pipeline steps">
+                              {p.flow.map((step, k) => (
+                                <li key={step}>
+                                  {step}
+                                  {k < p.flow!.length - 1 && <ArrowRight size={13} aria-hidden />}
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                          {p.detail && <p className="wk-meta" style={{ margin: p.flow ? '10px 0 0' : 0, maxWidth: '52ch', fontWeight: 500, lineHeight: 1.6 }}>{p.detail}</p>}
                         </div>
                       )}
 

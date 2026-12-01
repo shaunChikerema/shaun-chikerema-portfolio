@@ -13,6 +13,7 @@ const SKILLS = [
     tech: ['Next.js 15', 'TypeScript', 'PostgreSQL', 'Supabase', 'Tailwind CSS'],
     proof: [
       { name: 'Keyat',                     slug: 'keyat' },
+      { name: 'PolicyBridge',              slug: 'policybridge' },
       { name: 'Paragon Insurance Brokers', slug: 'paragon' },
       { name: 'Alfa First Projects',       slug: 'alfa-first' },
     ],

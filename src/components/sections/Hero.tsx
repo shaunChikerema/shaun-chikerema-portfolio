@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type React from 'react';
 import { Github, Linkedin, Mail, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { MAILTO_HREF } from '@/lib/site-config';
 import { scrollToId } from '@/lib/scroll';
 
 const SOCIALS = [
   { href: 'https://github.com/shaunChikerema',      icon: Github,   label: 'GitHub' },
   { href: 'https://linkedin.com/in/shaunchikerema', icon: Linkedin, label: 'LinkedIn' },
-  { href: MAILTO_HREF,                              icon: Mail,     label: 'Email' },
+  // Goes to the contact section: a mailto: click does nothing on a computer with no mail app.
+  { href: '#contact',                               icon: Mail,     label: 'Email me' },
 ];
 
 // Real, live work. Keep in sync with Work.tsx.
@@ -28,9 +28,10 @@ const SHIPPED = 6;
 const STACK = ['Next.js', 'React', 'TypeScript', 'Android'];
 
 // cropTop trims the top of a screenshot with a browser URL bar baked in, as a % of the screenshot's width.
-// Raise it if a bar still shows, lower it if the app header gets clipped.
+// Keyat's PNG is now cropped at the source, so it is 0 here and the Work section and lightbox match.
+// Only raise it if a new screenshot still has a bar; the cleaner fix is to crop the PNG itself.
 const SHOTS = [
-  { id: 'keyat',        project: 'Keyat',        src: '/screenshots/keyat/mobile/keyat-m-1.png',               cropTop: 16, slot: 'a' },
+  { id: 'keyat',        project: 'Keyat',        src: '/screenshots/keyat/mobile/keyat-m-1.png',               cropTop: 0,  slot: 'a' },
   { id: 'policybridge', project: 'PolicyBridge', src: '/screenshots/policybridge/mobile/policybridge-m-1.png', cropTop: 0,  slot: 'b' },
 ] as const;
 
@@ -250,6 +251,7 @@ export default function Hero() {
               <a
                 key={href} href={href} aria-label={label} className="h-icon"
                 target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}
+                onClick={external ? undefined : smoothTo(href.replace('#', ''))}
                 itemProp={external ? 'sameAs' : undefined}
               >
                 <Icon size={17} />
@@ -291,7 +293,7 @@ export default function Hero() {
               </a>
               <a href="#work" onClick={smoothTo('work')} className="h-btn h-btn--ghost">View my work</a>
             </div>
-            <p className="h-proof">{SHIPPED} projects shipped. Replies within 24 hours.</p>
+            <p className="h-proof">{SHIPPED} projects shipped. Replies within one business day.</p>
             <ul className="h-stack" aria-label="Main technologies">
               {STACK.map((t) => <li key={t}>{t}</li>)}
             </ul>

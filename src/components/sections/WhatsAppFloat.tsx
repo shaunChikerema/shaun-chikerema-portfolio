@@ -7,6 +7,10 @@ import { WA_HREF } from '@/lib/site-config';
 const HERO_CTA_ID = 'hero-cta';
 // The contact section has its own WhatsApp row, and on mobile the button would sit over the form.
 const CONTACT_ID = 'contact';
+// On phones the button would sit over the Visit site and Watch demo buttons as the cards scroll past,
+// so it is hidden while the Work section is on screen. Tablets and desktops keep it.
+const WORK_ID = 'work';
+const PHONE_MAX = 639;
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -33,7 +37,7 @@ const WA_CSS = `
 
 export default function WhatsAppFloat() {
   const [hovered, setHovered] = useState(false);
-  // Hidden while the hero CTAs or the contact section are on screen. Starts false so the button never flashes over them.
+  // Hidden while the hero CTAs or the contact section are on screen (and the Work section, on phones). Starts false so the button never flashes over them.
   const [visible, setVisible] = useState(false);
   const [pulseDone, setPulseDone] = useState(false);
   const reduced = useReducedMotion();
@@ -53,7 +57,8 @@ export default function WhatsAppFloat() {
         const r = node.getBoundingClientRect();
         return r.bottom > 0 && r.top < window.innerHeight;
       };
-      setVisible(!(onScreen(el) || onScreen(document.getElementById(CONTACT_ID))));
+      const overWork = window.innerWidth <= PHONE_MAX && onScreen(document.getElementById(WORK_ID));
+      setVisible(!(onScreen(el) || onScreen(document.getElementById(CONTACT_ID)) || overWork));
       return true;
     };
 

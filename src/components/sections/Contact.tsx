@@ -1,6 +1,6 @@
 'use client';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Mail, MapPin, Send } from 'lucide-react';
+import { Mail, MapPin, Send, Copy, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { EMAIL, MAILTO_HREF, PHONE_DISPLAY, WA_HREF } from '@/lib/site-config';
@@ -14,8 +14,8 @@ function WhatsAppIcon({ className, style }: { className?: string; style?: React.
 }
 
 const METHODS = [
-  { icon: Mail,         label: 'Email',    value: EMAIL,         note: 'Best for project discussions',      href: MAILTO_HREF },
-  { icon: WhatsAppIcon, label: 'WhatsApp', value: PHONE_DISPLAY, note: 'Direct messages and quick questions', href: WA_HREF },
+  { icon: Mail,         label: 'Email',    value: EMAIL,         note: 'Best for project discussions',      href: MAILTO_HREF, copy: true },
+  { icon: WhatsAppIcon, label: 'WhatsApp', value: PHONE_DISPLAY, note: 'Direct messages and quick questions', href: WA_HREF, copy: false },
 ];
 
 // Plain block, not a link: there's no real destination for it.
@@ -29,8 +29,9 @@ const TYPES = [
 
 type Status = 'idle' | 'success' | 'error';
 
-// `website` is a honeypot: hidden from people, tempting to bots.
-const EMPTY_FORM = { name: '', email: '', company: '', projectType: '', message: '', website: '' };
+// `hp_check` is a honeypot: hidden from people, tempting to bots. It is deliberately not named
+// website/url, because browser autofill and password managers fill those and a real message would be dropped.
+const EMPTY_FORM = { name: '', email: '', company: '', projectType: '', message: '', hp_check: '' };
 
 // Same palette as Hero, Header and Work: Botswana flag sky blue, black, white.
 const CONTACT_CSS = `
@@ -52,6 +53,8 @@ const CONTACT_CSS = `
 
   #contact .ct-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px; border: 2px solid #000; border-radius: 4px; background: #fff; color: #000; text-decoration: none; transition: background .15s; }
   #contact a.ct-row:hover { background: var(--sky); }
+  #contact .ct-copy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0; min-width: 72px; padding: 0 10px; border: 2px solid #000; border-radius: 4px; background: #fff; color: #000; cursor: pointer; font-family: inherit; font-size: 0.8rem; font-weight: 700; transition: background .15s; }
+  #contact .ct-copy:hover { background: var(--sky); }
   #contact .ct-tile { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 4px; background: #000; color: #fff; }
   #contact .ct-row-label { margin: 0 0 2px; font-size: 0.95rem; font-weight: 700; }
   #contact .ct-row-value { margin: 0 0 2px; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -99,6 +102,21 @@ export default function Contact() {
 
   const successRef = useRef<HTMLDivElement>(null);
 
+  // Not every computer has a mail app, so a mailto: link can do nothing. This always gives the address.
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copy this email address:', EMAIL); // clipboard blocked: let them copy by hand
+    }
+  };
+
   // Move focus to the confirmation so keyboard and screen-reader users know it sent.
   useEffect(() => {
     if (status === 'success') successRef.current?.focus();
@@ -106,8 +124,8 @@ export default function Contact() {
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); // native validation (required / type=email) has already run
-    const { website, ...payload } = form;
-    if (website) { setStatus('success'); setForm(EMPTY_FORM); return; } // honeypot tripped: drop silently
+    const { hp_check, ...payload } = form;
+    if (hp_check) { setStatus('success'); setForm(EMPTY_FORM); return; } // honeypot tripped: drop silently
     setBusy(true);
     setStatus('idle');
     try {
@@ -154,9 +172,9 @@ export default function Contact() {
               {METHODS.map(m => {
                 const MIcon = m.icon;
                 const external = m.href.startsWith('http');
-                return (
+                const rowEl = (
                   <a
-                    key={m.label} href={m.href} className="ct-row"
+                    key={m.label} href={m.href} className="ct-row" style={m.copy ? { flex: 1, minWidth: 0 } : undefined}
                     target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}
                   >
                     <span className="ct-tile"><MIcon className="w-4 h-4" /></span>
@@ -167,6 +185,15 @@ export default function Contact() {
                     </div>
                   </a>
                 );
+                return m.copy ? (
+                  <div key={m.label} className="flex items-stretch gap-2">
+                    {rowEl}
+                    <button type="button" onClick={copyEmail} className="ct-copy" aria-label="Copy email address">
+                      {copied ? <Check className="w-4 h-4" aria-hidden /> : <Copy className="w-4 h-4" aria-hidden />}
+                      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                ) : rowEl;
               })}
 
               <div className="ct-row">
@@ -180,7 +207,7 @@ export default function Contact() {
             </div>
 
             <div className="ct-note mt-auto">
-              <b><span className="ct-dot" aria-hidden />24-hour response</b>
+              <b><span className="ct-dot" aria-hidden />One business day response</b>
               <p>All project inquiries answered within one business day.</p>
             </div>
           </motion.div>
@@ -195,7 +222,7 @@ export default function Contact() {
               >
                 <span className="ct-tile mb-5" style={{ width: 48, height: 48 }}><Send className="w-5 h-5" aria-hidden /></span>
                 <h3 className="ct-h ct-h3" style={{ marginBottom: 12 }}>Message sent</h3>
-                <p style={{ margin: '0 0 16px', fontSize: '1rem', fontWeight: 500 }}>I&rsquo;ll get back to you within 24 hours.</p>
+                <p style={{ margin: '0 0 16px', fontSize: '1rem', fontWeight: 500 }}>I&rsquo;ll get back to you within one business day.</p>
                 <button onClick={() => setStatus('idle')} className="ct-again">Send another message</button>
               </motion.div>
             ) : (
@@ -244,8 +271,8 @@ export default function Contact() {
 
                   {/* Honeypot: off-screen, skipped by keyboard and screen readers */}
                   <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
-                    <label htmlFor="website">Website</label>
-                    <input id="website" type="text" tabIndex={-1} autoComplete="off" value={form.website} onChange={onChange} />
+                    <label htmlFor="hp_check">Leave this field empty</label>
+                    <input id="hp_check" type="text" tabIndex={-1} autoComplete="off" value={form.hp_check ?? ''} onChange={onChange} />
                   </div>
 
                   {status === 'error' && (
