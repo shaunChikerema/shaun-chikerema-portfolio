@@ -9,7 +9,7 @@ const SKILLS = [
   {
     icon: Layers,
     title: 'Full-stack web apps',
-    body: 'Marketplaces and SaaS owned end to end: schema, auth, UI and deployment. Plus client sites, designed and launched.',
+    body: 'Marketplaces and SaaS owned end to end: schema, auth, UI and deployment. Plus marketing sites for two insurance brokerages, designed and launched.',
     tech: ['Next.js 15', 'TypeScript', 'PostgreSQL', 'Supabase', 'Tailwind CSS'],
     proof: [
       { name: 'Keyat',                     slug: 'keyat' },

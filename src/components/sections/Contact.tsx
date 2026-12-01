@@ -19,9 +19,10 @@ const METHODS = [
 ];
 
 // Plain block, not a link: there's no real destination for it.
-const LOCATION = { icon: MapPin, label: 'Location', value: 'Gaborone, Botswana', note: 'Remote work worldwide' };
+const LOCATION = { icon: MapPin, label: 'Location', value: 'Gaborone, Botswana', note: 'Remote roles and projects worldwide, CAT (UTC+2)' };
 
 const TYPES = [
+  'Full-time role', 'Contract or freelance role',
   'Full-Stack Web App', 'SaaS Platform', 'Real Estate Tech',
   'Insurance Tech', 'Mobile App', 'MVP Development',
   'Technical Consulting', 'Other',
@@ -158,8 +159,8 @@ export default function Contact() {
 
         {/* Header */}
         <motion.div {...reveal} className="ct-head mb-12 lg:mb-14 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
-          <h2 className="ct-h ct-h1 lg:col-span-8">Have a project in mind?</h2>
-          <p className="ct-lede lg:col-span-4">Based in Gaborone, working with clients globally.</p>
+          <h2 className="ct-h ct-h1 lg:col-span-8">Hiring, or have a project?</h2>
+          <p className="ct-lede lg:col-span-4">Open to full-time, contract and freelance work. Based in Gaborone, working remotely worldwide.</p>
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -208,7 +209,7 @@ export default function Contact() {
 
             <div className="ct-note mt-auto">
               <b><span className="ct-dot" aria-hidden />One business day response</b>
-              <p>All project inquiries answered within one business day.</p>
+              <p>All messages, from recruiters and clients alike, answered within one business day.</p>
             </div>
           </motion.div>
 
@@ -227,8 +228,8 @@ export default function Contact() {
               </motion.div>
             ) : (
               <>
-                <h3 className="ct-h ct-h3" style={{ marginBottom: 4 }}>Project inquiry</h3>
-                <p style={{ margin: '0 0 24px', fontSize: '0.95rem', fontWeight: 500, color: '#33424f' }}>Tell me about your project.</p>
+                <h3 className="ct-h ct-h3" style={{ marginBottom: 4 }}>Send a message</h3>
+                <p style={{ margin: '0 0 24px', fontSize: '0.95rem', fontWeight: 500, color: '#33424f' }}>Tell me about the role or project.</p>
 
                 <form onSubmit={onSubmit} className="flex flex-col gap-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -248,19 +249,19 @@ export default function Contact() {
                       <input id="company" type="text" value={form.company} onChange={onChange} className="ct-field" placeholder="Optional" autoComplete="organization" />
                     </div>
                     <div>
-                      <label htmlFor="projectType" className="ct-label">Project type *</label>
+                      <label htmlFor="projectType" className="ct-label">What is this about? *</label>
                       <select id="projectType" required value={form.projectType} onChange={onChange} className="ct-field">
-                        <option value="">Select type</option>
+                        <option value="">Select one</option>
                         {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="message" className="ct-label">Project details *</label>
+                    <label htmlFor="message" className="ct-label">Message *</label>
                     <textarea
                       id="message" rows={5} required value={form.message} onChange={onChange} className="ct-field"
-                      placeholder="Describe your project, timeline, and any specific requirements..."
+                      placeholder="Tell me about the role or project, the timeline, and anything else I should know..."
                     />
                   </div>
 

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type React from 'react';
-import { Github, Linkedin, Mail, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Github, Linkedin, Mail, ArrowRight, ArrowUpRight, Download } from 'lucide-react';
 import { scrollToId } from '@/lib/scroll';
 
 const SOCIALS = [
@@ -25,7 +25,10 @@ const projectOf = (name: string) => LIVE.find((p) => p.name === name)!;
 const SHIPPED = 6;
 
 // Shown under the proof line so recruiters can scan the stack. Edit to match what you want to be hired for.
-const STACK = ['Next.js', 'React', 'TypeScript', 'Android'];
+const STACK = ['Next.js', 'TypeScript', 'PostgreSQL', 'Python and RAG', 'React Native'];
+
+// Put the resume PDF at public/shaun-chikerema-resume.pdf.
+const RESUME_HREF = '/shaun-chikerema-resume.pdf';
 
 // cropTop trims the top of a screenshot with a browser URL bar baked in, as a % of the screenshot's width.
 // Keyat's PNG is now cropped at the source, so it is 0 here and the Work section and lightbox match.
@@ -280,18 +283,21 @@ export default function Hero() {
 
           <motion.div {...fade}>
             <p className="h-role">
-              <span itemProp="jobTitle">Software engineer</span> based in Gaborone, open to remote roles
+              <span itemProp="jobTitle">Full-stack software engineer</span> based in Gaborone, open to remote roles
             </p>
             <p className="h-bio">
-              I build web apps, marketplaces and Android apps end to end, from first call to launch.
+              I build web apps, mobile apps and AI products end to end, from database design to deployment.
             </p>
 
             {/* id is watched by WhatsAppFloat: keep in sync. */}
-            <div id="hero-cta" className="flex flex-col sm:flex-row gap-3 mt-5">
+            <div id="hero-cta" className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mt-5">
               <a href="#contact" onClick={smoothTo('contact')} className="h-btn h-btn--solid">
                 Get in touch <ArrowRight size={16} aria-hidden />
               </a>
               <a href="#work" onClick={smoothTo('work')} className="h-btn h-btn--ghost">View my work</a>
+              <a href={RESUME_HREF} download className="h-btn h-btn--ghost">
+                <Download size={16} aria-hidden /> Download resume
+              </a>
             </div>
             <p className="h-proof">{SHIPPED} projects shipped. Replies within one business day.</p>
             <ul className="h-stack" aria-label="Main technologies">

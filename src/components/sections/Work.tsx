@@ -45,7 +45,7 @@ const PROJECTS: Project[] = [
     slug: 'keyat',
     title: 'Keyat',
     type: 'Real estate platform',
-    summary: 'A property marketplace where buyers, sellers and agents each get their own dashboard, with filtered search and live listing updates.',
+    summary: 'A property marketplace where tenants, landlords and agents each get their own dashboard, with filtered search and live listing updates.',
     url: 'https://keyat.vercel.app',
     videoUrl: '/videos/keyat-demo.mp4',
     accent: '#3ECF8E', bgFrom: '#e8f5ee', bgTo: '#c9ecd9',
@@ -72,6 +72,7 @@ const PROJECTS: Project[] = [
     type: 'Insurance SaaS',
     summary: 'Brokers generate policy documents and payment receipts, track renewals and keep a compliance audit trail, all from one place.',
     url: 'https://policybridge.vercel.app',
+    role: 'Built at Alfa First Projects, now used by additional brokerages',
     videoUrl: '/videos/policybridge-demo.mp4',
     accent: '#f59e0b', bgFrom: '#1a1200', bgTo: '#33250a',
     previewImage: '/screenshots/policybridge/mobile/policybridge-m-1.png', previewPosition: '50% 20%',
@@ -113,8 +114,9 @@ const PROJECTS: Project[] = [
   {
     slug: 'paragon',
     title: 'Paragon Insurance Brokers',
-    type: 'Client site',
-    summary: 'Marketing site for a licensed NBFIRA broker, with a WhatsApp quote flow and an insurer comparison section.',
+    type: 'Employer project',
+    role: 'Software Developer at Paragon, 2025 to present',
+    summary: 'Marketing site and policy-management web app for a licensed NBFIRA broker, with a WhatsApp quote flow and an insurer comparison section.',
     url: 'https://paragoninsurancebrokers.co.bw',
     videoUrl: '/videos/paragon-demo.mp4',
     accent: '#3ECF8E', bgFrom: '#e8f5ee', bgTo: '#c8e6d4',
@@ -136,8 +138,9 @@ const PROJECTS: Project[] = [
   {
     slug: 'alfa-first',
     title: 'Alfa First Projects',
-    type: 'Client site',
-    summary: 'Site for an independent NBFIRA-licensed insurance agency in Gaborone, with a WhatsApp quote modal and a breakdown of every service.',
+    type: 'Employer project',
+    role: 'Software Developer at Alfa First, 2024 to 2025',
+    summary: 'Marketing site for an independent NBFIRA-licensed insurance agency in Gaborone, with a WhatsApp quote modal and a breakdown of every service.',
     url: 'https://alfa-first.vercel.app',
     accent: '#cc1f1f', bgFrom: '#1a1f5e', bgTo: '#2f378f',
     previewImage: '/screenshots/alfa-first/mobile/alfa-first-1.png', previewPosition: '50% 20%',
@@ -173,6 +176,34 @@ const PROJECTS: Project[] = [
       "Scanning Library — 100% complete",
       "Smart Playlists — Recently Added, 50 tracks",
     ]),
+  },
+];
+
+// Work history. Keep in sync with the resume.
+const ROLES = [
+  {
+    title: 'Software Developer', org: 'Paragon Insurance Brokers', dates: '2025 to present',
+    points: [
+      'Built the public marketing site, with a WhatsApp quote flow and an insurer comparison section',
+      'Built a web app that replaced manual policy and day-to-day brokerage workflows',
+      'Worked directly with staff to gather requirements and iterate on real operations',
+    ],
+  },
+  {
+    title: 'Software Developer', org: 'Alfa First Projects', dates: '2024 to 2025',
+    points: [
+      'Designed and built PolicyBridge, a multi-tenant insurance SaaS, now adopted by additional brokerages',
+      'Automated policy documents, renewal tracking, audit-trail logging and a client portal',
+      'Built and launched the agency\u2019s marketing site',
+    ],
+  },
+  {
+    title: 'Founder', org: 'Bitroot (independent product studio)', dates: '2024 to present',
+    points: [
+      'Shipped six production projects from scratch, including an AI/RAG pipeline and an Android app',
+      'Multi-tenant database design with complete tenant data isolation',
+      'Secure authentication, role-based access and audit logging, deployed on Vercel, Render and EAS Build',
+    ],
   },
 ];
 
@@ -682,7 +713,7 @@ export default function Work() {
           <motion.div {...reveal} className="wk-head mb-12 lg:mb-14 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
             <h2 className="wk-h wk-h1 lg:col-span-8">Products I&rsquo;ve shipped.</h2>
             <p className="wk-lede lg:col-span-4">
-              Three product builds first, then client sites and an Android app. Every project below is live or ready to download.
+              Three product builds first, then employer sites and an Android app. Every project below is live or ready to download.
             </p>
           </motion.div>
 
@@ -749,7 +780,7 @@ export default function Work() {
           </div>
 
           {/* Client sites + mobile: compact */}
-          <motion.h3 {...reveal} className="wk-h wk-h2" style={{ marginBottom: 24 }}>Client sites and mobile</motion.h3>
+          <motion.h3 {...reveal} className="wk-h wk-h2" style={{ marginBottom: 24 }}>Employer sites and mobile</motion.h3>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-20">
             {MORE.map(p => (
               <motion.article key={p.slug} {...reveal} className="wk-card flex flex-col">
@@ -760,6 +791,7 @@ export default function Work() {
                     <LiveBadge p={p} />
                   </div>
                   <h4 className="wk-h wk-h4">{p.title}</h4>
+                  {p.role && <p className="wk-meta" style={{ color: '#000' }}>{p.role}</p>}
                   <p className="wk-copy" style={{ fontSize: '0.95rem' }}>{p.summary}</p>
                   {p.result && <p className="wk-meta" style={{ color: '#000' }}>{p.result}</p>}
                   <ul className="list-none m-0 p-0 flex flex-wrap gap-2">
@@ -778,34 +810,32 @@ export default function Work() {
 
           {/* Background */}
           <motion.h3 {...reveal} className="wk-h wk-h2" style={{ marginBottom: 24, paddingTop: 40, borderTop: '2px solid #000' }}>
-            Background
+            Experience and education
           </motion.h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <motion.div {...reveal} className="wk-info">
-              <div className="flex items-start justify-between mb-5 gap-4">
-                <div>
-                  <h4 className="wk-h" style={{ fontSize: '1.6rem', lineHeight: 1, marginBottom: 6 }}>Founder and software engineer</h4>
-                  <p className="wk-type">Bitroot</p>
+              {ROLES.map((r, ri) => (
+                <div key={r.org} style={ri > 0 ? { borderTop: '2px solid #000', marginTop: 24, paddingTop: 24 } : undefined}>
+                  <div className="flex items-start justify-between mb-4 gap-4">
+                    <div>
+                      <h4 className="wk-h" style={{ fontSize: '1.6rem', lineHeight: 1, marginBottom: 6 }}>{r.title}</h4>
+                      <p className="wk-type">{r.org}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-shrink-0 mt-1">
+                      <Calendar size={13} aria-hidden />
+                      <span className="wk-meta" style={{ fontSize: '0.85rem' }}>{r.dates}</span>
+                    </div>
+                  </div>
+                  <ul className="list-none m-0 p-0 flex flex-col gap-3">
+                    {r.points.map(item => (
+                      <li key={item} className="flex items-start gap-3">
+                        <span aria-hidden className="wk-sq" />
+                        <span className="wk-copy" style={{ fontSize: '0.95rem' }}>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0 mt-1">
-                  <Calendar size={13} aria-hidden />
-                  <span className="wk-meta" style={{ fontSize: '0.85rem' }}>2024 to present</span>
-                </div>
-              </div>
-              <ul className="list-none m-0 p-0 flex flex-col gap-3">
-                {[
-                  'Architected and shipped six production projects from scratch, including an AI/RAG pipeline',
-                  'Android app built with React Native, Expo SDK, and EAS Build',
-                  'Multi-tenant database design with complete tenant data isolation',
-                  'Deployments on Vercel, Render and EAS Build',
-                  'Secure authentication, role-based access, audit logging',
-                ].map(item => (
-                  <li key={item} className="flex items-start gap-3">
-                    <span aria-hidden className="wk-sq" />
-                    <span className="wk-copy" style={{ fontSize: '0.95rem' }}>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              ))}
             </motion.div>
 
             <motion.div {...reveal} className="wk-info wk-info--sky flex flex-col justify-between">
